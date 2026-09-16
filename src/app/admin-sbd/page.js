@@ -1162,7 +1162,7 @@ export default function AdminDashboard() {
                 <div className="flex items-center justify-between">
                   <span className="text-zinc-400">Portal Direct URL:</span>
                   <code className="text-zinc-200 bg-white/5 px-2 py-1 rounded">
-                    /admin
+                    /admin-sbd
                   </code>
                 </div>
               </div>

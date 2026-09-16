@@ -681,6 +681,42 @@ export default function ApartmentDetailsPage() {
                 Private residential entrance and dedicated passenger elevators separate from ground commercial traffic.
               </p>
             </div>
+
+            <div className="rounded-2xl border border-black/8 bg-white p-6 space-y-3 shadow-xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b89542]/10 border border-[#b89542]/30 text-[#8c6d1f]">
+                <Eye className="h-5 w-5" />
+              </div>
+              <h4 className={`${headingFont.className} text-lg font-semibold text-[#151518]`}>
+                Panoramic Private Balconies
+              </h4>
+              <p className={`${textFont.className} text-xs text-[#55555e] leading-relaxed font-normal`}>
+                Private balcony for every executive suite that opens onto a beautiful view across DHA Multan’s Main Boulevard.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-black/8 bg-white p-6 space-y-3 shadow-xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b89542]/10 border border-[#b89542]/30 text-[#8c6d1f]">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <h4 className={`${headingFont.className} text-lg font-semibold text-[#151518]`}>
+                Independent Residential Lobby
+              </h4>
+              <p className={`${textFont.className} text-xs text-[#55555e] leading-relaxed font-normal`}>
+                A sophisticated reception and waiting lounge for apartment owners apart from the retail entrance below.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-black/8 bg-white p-6 space-y-3 shadow-xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b89542]/10 border border-[#b89542]/30 text-[#8c6d1f]">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <h4 className={`${headingFont.className} text-lg font-semibold text-[#151518]`}>
+                Rooftop Sky Terrace Access
+              </h4>
+              <p className={`${textFont.className} text-xs text-[#55555e] leading-relaxed font-normal`}>
+                A breathtaking 360 view over DHA Multan is what residents would enjoy directly.
+              </p>
+            </div>
           </div>
         </div>
       </section>

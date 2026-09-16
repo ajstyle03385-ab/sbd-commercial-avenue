@@ -140,7 +140,7 @@ export default function Header() {
     }
   };
 
-  if (pathname && pathname.startsWith("/admin")) {
+  if (pathname && (pathname.startsWith("/admin") || pathname.startsWith("/admin-sbd"))) {
     return null;
   }
 
