@@ -37,7 +37,7 @@ const floorData = [
     tag: "Level B1",
     name: "Basement Parking Plan",
     icon: Car,
-    image: "/images/basement_parking_user.jpg",
+    image: "/images/sbd-basement-parking-new.webp",
     category: "Infrastructure & Logistics",
     capacity: "60 Dedicated Vehicles",
     driveway: "20' 0\" Wide Two-Way Driveways",
@@ -52,7 +52,7 @@ const floorData = [
     ],
     features: [
       "24/7 Automated barrier entry & RFID security",
-      "Dedicated EV charging provisions",
+      "Direct lift lobby connection with automated guidance",
       "Direct elevator access to all commercial & apartment levels",
       "Reinforced earthquake-resistant basement structure",
     ],
@@ -80,7 +80,7 @@ const floorData = [
       "Double-height structural glass facade with dedicated 7-foot covered customer arcade",
       "Direct lift access to 60-bay basement parking + separate dedicated apartment entrance",
     ],
-    image: "/images/commercial_showroom_user.jpg",
+    image: "/images/sbd-commercial-showroom-new.webp",
   },
   {
     id: "apartments",

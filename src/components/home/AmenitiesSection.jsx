@@ -31,7 +31,7 @@ const amenities = [
   {
     icon: Car,
     title: "60-Bay Basement Parking",
-    desc: "Elegant subterranean secured parking with dual 20-foot-wide driveways, EV charging stations, and direct lift connection.",
+    desc: "Elegant subterranean secured parking with dual 20-foot-wide driveways, automated guidance, and direct lift connection.",
     badge: "Subterranean",
   },
   {

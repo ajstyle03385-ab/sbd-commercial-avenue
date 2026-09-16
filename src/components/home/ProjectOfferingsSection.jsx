@@ -143,7 +143,7 @@ export default function ProjectOfferingsSection() {
               {/* Clean Cinematic Image */}
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5">
                 <Image
-                  src="/images/commercial-retail-shop.jpg"
+                  src="/images/sbd-commercial-showroom-new.webp"
                   alt="SBD Commercial Retail Showroom DHA Multan"
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"

@@ -151,6 +151,18 @@ const galleryRenders = [
     desc: "Terrazzo & marble tiles, frameless glass rain shower, dual vanity mirrors, and premium hardware.",
     src: "/apartment-webp/bathroom-executive.webp",
   },
+  {
+    category: "lobby",
+    title: "Floor 1 Elevator & Reception Lobby",
+    desc: "Dedicated high-speed elevator foyer with fluted timber accents and integrated ambient lighting.",
+    src: "/images/sbd-apartment-elevator-lobby.webp",
+  },
+  {
+    category: "lobby",
+    title: "8-ft Wide Executive Residential Corridor",
+    desc: "Spacious marble-finished corridor connecting private suites with acoustic insulation and recessed sconces.",
+    src: "/images/sbd-apartment-corridor-view.jpg",
+  },
 ];
 
 export default function ApartmentDetailsPage() {
@@ -575,6 +587,7 @@ export default function ApartmentDetailsPage() {
                 { id: "all", label: "All Renders" },
                 { id: "bedroom", label: "Bedrooms" },
                 { id: "living", label: "Lounge & Dining" },
+                { id: "lobby", label: "Lobby & Corridors" },
                 { id: "kitchen", label: "Kitchen" },
                 { id: "bathroom", label: "Bathrooms" },
                 { id: "exterior", label: "Building Facade" },
