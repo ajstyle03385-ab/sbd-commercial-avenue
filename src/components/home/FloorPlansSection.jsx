@@ -105,7 +105,7 @@ const floorData = [
       "Four high-speed elevators serving exclusively residential floors",
       "No extra corner surcharge on apartments (Standard Flat Rate)",
     ],
-    image: "/apartment-webp/floor-plan-1bed.webp",
+    image: "/images/luxury-executive-apartment.jpg",
   },
 ];
 
