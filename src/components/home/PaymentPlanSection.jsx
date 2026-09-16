@@ -351,15 +351,6 @@ export default function PaymentPlanSection() {
           </div>
         </div>
 
-        {/* Official Offer Banner */}
-        <div className="mb-10 rounded-2xl overflow-hidden border border-[#b89542]/40 shadow-[0_10px_30px_rgba(184,149,66,0.15)] bg-black">
-          <img
-            src="/images/payment-plan-banner.png"
-            alt="Booking Start From 30% - Possession 70% On The Spot - SBD Commercial Avenue DHA Multan"
-            className="w-full h-auto object-cover object-center"
-          />
-        </div>
-
         {/* 3 Key Milestones from the New Payment Plan */}
         <div ref={cardsRef} className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
           <div className="milestone-card rounded-2xl border border-black/10 bg-[#faf9f6] p-6 text-center hover:border-[#b89542]/40 transition duration-300 shadow-xs">
