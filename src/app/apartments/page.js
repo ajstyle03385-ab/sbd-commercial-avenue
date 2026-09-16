@@ -47,9 +47,9 @@ const floorPlans = {
     image: "/apartment-webp/floor-plan-1bed.webp",
     unfurnishedPrice: "20,976,400 PKR",
     furnishedPrice: "26,220,500 PKR",
-    downPaymentUnfurnished: "2,097,640 PKR (10%)",
-    downPaymentFurnished: "2,622,050 PKR (10%)",
-    possessionPayment: "90% at Possession Handover",
+    downPaymentUnfurnished: "6,292,920 PKR (30%)",
+    downPaymentFurnished: "7,866,150 PKR (30%)",
+    possessionPayment: "70% on the Spot at Possession Handover",
     specs: [
       { label: "Master Bedroom", val: "13'-0\" × 12'-0\"" },
       { label: "Executive Bath", val: "6'-0\" × 12'-0\"" },
@@ -71,9 +71,9 @@ const floorPlans = {
     image: "/apartment-webp/floor-plan-2bed.webp",
     unfurnishedPrice: "35,163,200 PKR",
     furnishedPrice: "43,954,000 PKR",
-    downPaymentUnfurnished: "3,516,320 PKR (10%)",
-    downPaymentFurnished: "4,395,400 PKR (10%)",
-    possessionPayment: "90% at Possession Handover",
+    downPaymentUnfurnished: "10,548,960 PKR (30%)",
+    downPaymentFurnished: "13,186,200 PKR (30%)",
+    possessionPayment: "70% on the Spot at Possession Handover",
     specs: [
       { label: "Master Bed Suite", val: "19'-0\" × 16'-6\"" },
       { label: "Master Luxury Bath", val: "19'-0\" × 6'-3\"" },
@@ -296,18 +296,18 @@ export default function ApartmentDetailsPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 <div className="rounded-2xl border border-black/8 bg-[#faf9f6] p-3.5 text-center shadow-xs">
                   <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-semibold block`}>
-                    Down Payment
+                    Booking Start From
                   </span>
                   <span className={`${headingFont.className} text-xl font-bold text-[#8c6d1f] mt-0.5 block`}>
-                    Just 10%
+                    30%
                   </span>
                 </div>
                 <div className="rounded-2xl border border-black/8 bg-[#faf9f6] p-3.5 text-center shadow-xs">
                   <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-semibold block`}>
-                    At Possession
+                    Possession
                   </span>
                   <span className={`${headingFont.className} text-xl font-bold text-[#151518] mt-0.5 block`}>
-                    90% Handover
+                    70% on the Spot
                   </span>
                 </div>
                 <div className="rounded-2xl border border-black/8 bg-[#faf9f6] p-3.5 text-center shadow-xs">
@@ -507,12 +507,12 @@ export default function ApartmentDetailsPage() {
                   </div>
 
                   <div className="pt-2 border-t border-black/8 flex items-center justify-between text-xs">
-                    <span className="text-[#8c6d1f] font-semibold">Down Payment (10%):</span>
+                    <span className="text-[#8c6d1f] font-semibold">Booking Start From (30%):</span>
                     <span className="text-[#151518] font-bold">{activePlan.downPaymentUnfurnished}</span>
                   </div>
 
                   <div className={`${textFont.className} text-[11px] text-[#55555e]`}>
-                    Remaining <strong>90% payable upon possession handover</strong>.
+                    Remaining <strong>70% payable on the spot at possession handover</strong>.
                   </div>
                 </div>
 

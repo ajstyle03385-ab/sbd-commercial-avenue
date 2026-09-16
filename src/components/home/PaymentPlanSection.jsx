@@ -33,26 +33,16 @@ const textFont = Montserrat({
   weight: ["300", "400", "500", "600"],
 });
 
-// Official Categories & Rates from New Official Payment Plan
+// Official Apartment Rates for Calculator
 const categoryRates = {
-  commercial: {
-    label: "Commercial",
-    rate: 80000,
-    subtitle: "High-street retail showrooms & storefronts on Main Boulevard",
-    units: [
-      { name: "Main Front Brand Shop", size: 285, corner: true },
-      { name: "Corridor Retail Outlet", size: 240, corner: false },
-      { name: "Anchor Showroom Space", size: 450, corner: true },
-    ],
-  },
   apartment: {
-    label: "Apartment",
+    label: "Apartment (Standard)",
     rate: 20000,
     subtitle: "Luxury residential suites with panoramic balconies",
     units: [
-      { name: "1-Bed Standard Suite", size: 1048 },
-      { name: "1-Bed Executive Suite", size: 1066 },
-      { name: "2-Bed Luxury Suite", size: 1788 },
+      { name: "1-Bed Standard Suite", size: 1048.82 },
+      { name: "1-Bed Executive Suite", size: 1066.00 },
+      { name: "2-Bed Grand Suite", size: 1758.16 },
     ],
   },
   apartmentFurnished: {
@@ -60,9 +50,9 @@ const categoryRates = {
     rate: 25000,
     subtitle: "Fully furnished turnkey designer luxury residences",
     units: [
-      { name: "1-Bed Furnished Deluxe", size: 1048 },
-      { name: "1-Bed Furnished Executive", size: 1066 },
-      { name: "2-Bed Furnished Grand", size: 1788 },
+      { name: "1-Bed Furnished Deluxe", size: 1048.82 },
+      { name: "1-Bed Furnished Executive", size: 1066.00 },
+      { name: "2-Bed Furnished Grand", size: 1758.16 },
     ],
   },
 };
@@ -70,40 +60,26 @@ const categoryRates = {
 export default function PaymentPlanSection() {
   const [selectedCategory, setSelectedCategory] = useState("apartment");
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
-  const [isCorner, setIsCorner] = useState(false);
 
-  const activeCategoryData = categoryRates[selectedCategory];
+  const activeCategoryData = categoryRates[selectedCategory] || categoryRates.apartment;
   const activeUnit = activeCategoryData.units[selectedUnitIdx] || activeCategoryData.units[0];
 
   const handleCategorySelect = (key) => {
     setSelectedCategory(key);
     setSelectedUnitIdx(0);
-    if (key !== "commercial") {
-      setIsCorner(false);
-    } else {
-      setIsCorner(Boolean(categoryRates.commercial.units[0]?.corner));
-    }
   };
 
   const handleUnitSelect = (idx) => {
     setSelectedUnitIdx(idx);
-    if (selectedCategory === "commercial") {
-      setIsCorner(Boolean(activeCategoryData.units[idx]?.corner));
-    }
   };
 
   // Calculations based on official rates:
-  // Down Payment: 10%
-  // Possession: 90%
-  // Corner: +10% ONLY on Commercial Shops (Apartments have standard rate)
-  const isCommercial = selectedCategory === "commercial";
+  // Booking Start From: 30%
+  // Possession On The Spot: 70%
   const ratePerSqft = activeCategoryData.rate;
-  const basePrice = activeUnit.size * ratePerSqft;
-  const cornerCharges = isCorner && isCommercial ? basePrice * 0.1 : 0;
-  const totalPrice = basePrice + cornerCharges;
-
-  const downPayment = totalPrice * 0.1; // 10% down
-  const possessionPayment = totalPrice * 0.9; // 90% possession
+  const totalPrice = Math.round(activeUnit.size * ratePerSqft);
+  const downPayment = Math.round(totalPrice * 0.3); // 30% booking
+  const possessionPayment = Math.round(totalPrice * 0.7); // 70% possession on the spot
 
   // Refs for GSAP
   const sectionRef = useRef(null);
@@ -283,7 +259,7 @@ export default function PaymentPlanSection() {
             <p
               className={`${textFont.className} text-xs sm:text-sm text-[#55555e] font-light max-w-xl leading-relaxed`}
             >
-              Direct from Nawaz Group of Companies &mdash; book your unit with just <strong>10% down payment</strong> and pay the remaining <strong>90% at possession</strong> in DHA Multan.
+              Direct from Nawaz Group of Companies &mdash; book your unit with <strong>Booking Start From 30%</strong> and pay the remaining <strong>70% on the spot at possession</strong> in DHA Multan.
             </p>
           </div>
 
@@ -306,24 +282,26 @@ export default function PaymentPlanSection() {
         {/* 3 Categories Rate Cards (Direct from New Payment Plan PDF) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
           {/* Card 1: Commercial */}
-          <div className="rounded-2xl border border-black/10 bg-[#faf9f6] p-6 text-center hover:border-[#b89542]/50 transition duration-300 shadow-xs relative overflow-hidden">
+          <div className="rounded-2xl border border-[#b89542]/30 bg-[#faf9f6] p-6 text-center hover:border-[#b89542]/60 transition duration-300 shadow-xs relative overflow-hidden flex flex-col justify-between">
             <div className="absolute top-0 left-0 right-0 h-1 bg-[#b89542]" />
-            <span className={`${textFont.className} text-[10px] uppercase tracking-widest font-semibold text-[#8c6d1f]`}>
-              Category: Retail & Business
-            </span>
-            <h4 className={`${headingFont.className} text-2xl font-semibold text-[#151518] mt-1`}>
-              COMMERCIAL
-            </h4>
-            <div className="my-3 py-2 bg-black/[0.03] rounded-xl">
-              <span className={`${headingFont.className} text-3xl sm:text-4xl font-bold text-[#b89542]`}>
-                80,000
+            <div>
+              <span className={`${textFont.className} text-[10px] uppercase tracking-widest font-semibold text-[#8c6d1f]`}>
+                Category: Retail & Business
               </span>
-              <span className={`${textFont.className} text-xs text-zinc-500 font-medium ml-1`}>
-                PKR / SQFT
-              </span>
+              <h4 className={`${headingFont.className} text-2xl font-semibold text-[#151518] mt-1`}>
+                COMMERCIAL
+              </h4>
+              <div className="my-3 py-3 bg-[#b89542]/10 rounded-xl">
+                <span className={`${headingFont.className} text-xl sm:text-2xl font-bold text-[#8c6d1f] block`}>
+                  30% BOOKING
+                </span>
+                <span className={`${textFont.className} text-xs text-[#151518] font-bold block mt-1`}>
+                  70% POSSESSION ON THE SPOT
+                </span>
+              </div>
             </div>
             <p className={`${textFont.className} text-xs text-[#55555e] font-light`}>
-              Double-height storefronts on DHA Multan Main Boulevard Iqbal Gate
+              Double-height storefronts on Main Boulevard Iqbal Gate DHA Multan (+10% on Corner Units)
             </p>
           </div>
 
@@ -373,29 +351,38 @@ export default function PaymentPlanSection() {
           </div>
         </div>
 
+        {/* Official Offer Banner */}
+        <div className="mb-10 rounded-2xl overflow-hidden border border-[#b89542]/40 shadow-[0_10px_30px_rgba(184,149,66,0.15)] bg-black">
+          <img
+            src="/images/payment-plan-banner.png"
+            alt="Booking Start From 30% - Possession 70% On The Spot - SBD Commercial Avenue DHA Multan"
+            className="w-full h-auto object-cover object-center"
+          />
+        </div>
+
         {/* 3 Key Milestones from the New Payment Plan */}
         <div ref={cardsRef} className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
           <div className="milestone-card rounded-2xl border border-black/10 bg-[#faf9f6] p-6 text-center hover:border-[#b89542]/40 transition duration-300 shadow-xs">
             <span className={`${headingFont.className} text-4xl sm:text-5xl font-semibold text-[#151518]`}>
-              10%
+              30%
             </span>
             <h4 className={`${textFont.className} text-xs uppercase tracking-widest font-semibold text-[#8c6d1f] mt-2`}>
-              Down Payment
+              Booking Start From
             </h4>
             <p className={`${textFont.className} text-xs text-[#55555e] font-light mt-1.5`}>
-              Book your unit with just <strong>10% down payment</strong> upon allotment
+              Lock in your unit with <strong>30% booking</strong> upon allotment
             </p>
           </div>
 
           <div className="milestone-card rounded-2xl border border-[#b89542]/40 bg-[#fdfcf9] p-6 text-center shadow-[0_10px_30px_rgba(184,149,66,0.1)] hover:border-[#b89542] transition duration-300">
             <span className={`${headingFont.className} text-4xl sm:text-5xl font-semibold text-[#8c6d1f]`}>
-              90%
+              70%
             </span>
             <h4 className={`${textFont.className} text-xs uppercase tracking-widest font-semibold text-[#8c6d1f] mt-2`}>
-              At Possession
+              Possession On The Spot
             </h4>
             <p className={`${textFont.className} text-xs text-[#55555e] font-light mt-1.5`}>
-              Pay the remaining <strong>90% balance on possession handover</strong>
+              Pay the remaining <strong>70% on the spot</strong> at possession handover
             </p>
           </div>
 
@@ -419,24 +406,24 @@ export default function PaymentPlanSection() {
               Official Payment Structure
             </span>
             <span className="font-mono text-xs text-[#8c6d1f] font-semibold">
-              10% Down Payment &bull; 90% at Possession
+              30% Booking From &bull; 70% Possession On The Spot
             </span>
           </div>
           <div className="h-3 w-full rounded-full bg-black/10 overflow-hidden flex gap-1 p-0.5">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#d5b45f] to-[#b89542] shadow-[0_0_8px_rgba(213,180,95,0.4)]"
-              style={{ width: "10%" }}
-              title="10% Down Payment to Book"
+              style={{ width: "30%" }}
+              title="30% Booking Start From"
             />
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#20232d] to-[#151518]"
-              style={{ width: "90%" }}
-              title="90% Balance at Possession"
+              style={{ width: "70%" }}
+              title="70% Possession On The Spot"
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-zinc-500 mt-2">
-            <span>● 10% Booking Allotment</span>
-            <span>● 90% Key Handover & Possession</span>
+            <span>● 30% Booking Start From</span>
+            <span>● 70% Possession On The Spot</span>
           </div>
         </div>
 
@@ -450,20 +437,20 @@ export default function PaymentPlanSection() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#b89542]/30 bg-[#b89542]/10 text-[10px] uppercase tracking-[0.25em] text-[#b89542] font-semibold mb-2">
                 <Calculator className="h-3 w-3 text-[#b89542]" />
-                <span>Live Investment Estimator</span>
+                <span>Apartment Investment Calculator</span>
               </div>
               <h3 className={`${headingFont.className} text-xl sm:text-3xl font-medium text-[#151518]`}>
-                Select Category & Calculate Down Payment
+                Apartment Booking (30%) & Possession (70%) Calculator
               </h3>
             </div>
 
-            {/* Category Selector Tabs */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 bg-black/5 p-1.5 rounded-2xl w-full md:w-auto">
+            {/* Category Selector Tabs (Apartment Standard vs Furnished) */}
+            <div className="grid grid-cols-2 gap-1.5 bg-black/5 p-1.5 rounded-2xl w-full md:w-auto">
               {Object.entries(categoryRates).map(([key, item]) => (
                 <button
                   key={key}
                   onClick={() => handleCategorySelect(key)}
-                  className={`px-3 sm:px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer text-center ${
+                  className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer text-center ${
                     selectedCategory === key
                       ? "bg-white text-black shadow-sm font-bold"
                       : "text-zinc-600 hover:text-black"
@@ -475,53 +462,39 @@ export default function PaymentPlanSection() {
             </div>
           </div>
 
-          {/* Unit Size & Corner Selector */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
+          {/* Apartment Layout Selector */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Choose Size (SQFT):
+                Choose Apartment Layout:
               </span>
-              <div className="flex flex-wrap items-center gap-2 mt-2">
-                {activeCategoryData.units.map((unit, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => handleUnitSelect(idx)}
-                    className={`px-3.5 py-2.5 rounded-xl border text-xs font-medium transition cursor-pointer w-full sm:w-auto text-left sm:text-center ${
-                      selectedUnitIdx === idx
-                        ? "border-[#b89542] bg-[#b89542] text-white font-semibold shadow-sm"
-                        : "border-black/10 bg-white text-zinc-700 hover:border-black/30"
-                    }`}
-                  >
-                    {unit.size} SQFT &mdash; {unit.name}
-                  </button>
-                ))}
-              </div>
+              <span className={`${textFont.className} text-xs text-[#8c6d1f] font-semibold`}>
+                Official Rate: {ratePerSqft.toLocaleString()} PKR / sq.ft
+              </span>
             </div>
-
-            {/* Corner Toggle - ONLY shown for Commercial Shops */}
-            {isCommercial && (
-              <div className="flex items-center gap-2.5 pt-2 sm:pt-0">
-                <label className="flex items-center gap-2 cursor-pointer select-none bg-black/[0.03] border border-black/10 px-3 py-2.5 rounded-xl hover:border-[#b89542]/50 transition w-full sm:w-auto">
-                  <input
-                    type="checkbox"
-                    checked={isCorner}
-                    onChange={(e) => setIsCorner(e.target.checked)}
-                    className="h-4 w-4 rounded text-[#b89542] focus:ring-[#b89542]"
-                  />
-                  <span className="text-xs font-semibold text-zinc-800">
-                    Corner Shop (+10% Surcharge)
-                  </span>
-                </label>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {activeCategoryData.units.map((unit, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleUnitSelect(idx)}
+                  className={`px-4 py-2.5 rounded-xl border text-xs font-medium transition cursor-pointer w-full sm:w-auto text-left sm:text-center ${
+                    selectedUnitIdx === idx
+                      ? "border-[#b89542] bg-[#b89542] text-white font-semibold shadow-sm"
+                      : "border-black/10 bg-white text-zinc-700 hover:border-black/30"
+                  }`}
+                >
+                  <span className="font-bold">{unit.name}</span> &mdash; {unit.size} SQFT
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Output 3 Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+          {/* Pricing Breakdown Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             {/* Total Price */}
             <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-xs hover:border-[#b89542]/40 transition duration-300">
               <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/45 font-medium`}>
-                Total Property Price
+                Total Apartment Price
               </span>
               <p
                 ref={totalPriceRef}
@@ -530,16 +503,15 @@ export default function PaymentPlanSection() {
                 {formatPKR(totalPrice)}
               </p>
               <p className={`${textFont.className} text-[11px] text-zinc-500 mt-1`}>
-                {activeUnit.size} sq.ft @ {ratePerSqft.toLocaleString()} PKR/sq.ft{" "}
-                {isCommercial && isCorner ? "(incl. 10% corner shop surcharge)" : ""}
+                {activeUnit.size} sq.ft @ {ratePerSqft.toLocaleString()} PKR/sq.ft
               </p>
             </div>
 
-            {/* Down Payment (10%) */}
+            {/* Booking Start From (30%) */}
             <div className="rounded-2xl border border-[#b89542]/40 bg-[#fdfcf9] p-5 shadow-md hover:border-[#b89542] transition duration-300">
               <div className="flex items-center justify-between">
                 <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-[#8c6d1f] font-semibold`}>
-                  Down Payment (Just 10%)
+                  Booking Start From (30%)
                 </span>
                 <span className="rounded-full bg-[#b89542]/20 px-2 py-0.5 text-[9px] font-bold text-[#8c6d1f]">
                   BOOK NOW
@@ -556,10 +528,10 @@ export default function PaymentPlanSection() {
               </p>
             </div>
 
-            {/* At Possession (90%) */}
+            {/* Possession On The Spot (70%) */}
             <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-xs hover:border-[#b89542]/40 transition duration-300">
               <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/45 font-medium`}>
-                At Possession (90%)
+                Possession On The Spot (70%)
               </span>
               <p
                 ref={possessionRef}
@@ -568,7 +540,7 @@ export default function PaymentPlanSection() {
                 {formatPKR(possessionPayment)}
               </p>
               <p className={`${textFont.className} text-[11px] text-zinc-500 mt-1`}>
-                Remaining balance payable at project completion & handover
+                Remaining 70% balance payable on the spot at possession handover
               </p>
             </div>
           </div>
@@ -581,7 +553,7 @@ export default function PaymentPlanSection() {
               </div>
               <div>
                 <p className={`${textFont.className} text-xs font-semibold text-[#151518]`}>
-                  Ready to book with 10% Down Payment or have layout questions?
+                  Ready to book with 30% Booking or have questions about 70% on the spot possession?
                 </p>
                 <p className={`${textFont.className} text-[11px] text-black/50`}>
                   Nawaz Group Official Representatives available on WhatsApp & Direct Call
@@ -591,7 +563,7 @@ export default function PaymentPlanSection() {
 
             <a
               href={`https://wa.me/923070100100?text=${encodeURIComponent(
-                `Assalam o Alaikum Nawaz Group! I am interested in ${activeCategoryData.label} - ${activeUnit.name} (${activeUnit.size} sq.ft) with 10% down payment plan at SBD Commercial Avenue DHA Multan. Please share booking procedure.`
+                `Assalam o Alaikum Nawaz Group! I am interested in ${activeCategoryData.label} - ${activeUnit.name} (${activeUnit.size} sq.ft) with 30% Booking & 70% On The Spot Possession plan at SBD Commercial Avenue DHA Multan. Please share booking procedure.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"

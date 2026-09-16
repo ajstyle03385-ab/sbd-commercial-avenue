@@ -69,9 +69,9 @@ const floorData = [
     description:
       "A premier double-height commercial asset uniting high-visibility Ground Floor retail frontage with an integrated upper Mezzanine floor connected via internal private stairs. Engineered for flagship brands, high-end retail outlets, and financial institutions.",
     specs: [
-      { label: "Rate", value: "80,000 PKR / sqft" },
-      { label: "Down Payment", value: "10% Only" },
-      { label: "Pedestrian Arcade", value: "7' 0\" Wide" },
+      { label: "Asset Type", value: "Flagship Showrooms" },
+      { label: "Booking", value: "30% Start From" },
+      { label: "Possession", value: "70% on the Spot" },
       { label: "Corner Units", value: "+10% Surcharge" },
     ],
     features: [
@@ -96,8 +96,8 @@ const floorData = [
     specs: [
       { label: "Standard Rate", value: "20,000 PKR / sqft" },
       { label: "Furnished Rate", value: "25,000 PKR / sqft" },
-      { label: "Down Payment", value: "10% to Book" },
-      { label: "Possession", value: "90% at Handover" },
+      { label: "Booking", value: "30% Start From" },
+      { label: "Possession", value: "70% on the Spot" },
     ],
     features: [
       "Spacious layouts: 1,048 sq.ft (1-Bed Standard) and 1,758 sq.ft (2-Bed Grand Suite)",
