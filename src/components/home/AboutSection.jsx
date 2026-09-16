@@ -133,7 +133,7 @@ export default function AboutSection() {
             <div className="mb-4">
               <div className="hidden sm:block">
                 <FoldText
-                  text="A Legacy of Trust"
+                  text="A Legacy Built to Last"
                   splitBy="char"
                   hinge="top"
                   trigger="scroll"
@@ -150,7 +150,7 @@ export default function AboutSection() {
               </div>
               <div className="block sm:hidden">
                 <FoldText
-                  text="A Legacy of Trust"
+                  text="A Legacy Built to Last"
                   splitBy="char"
                   hinge="top"
                   trigger="scroll"
@@ -166,7 +166,7 @@ export default function AboutSection() {
               <p
                 className={`${textFont.className} animate-text-item mt-2 text-[11px] sm:text-xs uppercase tracking-[0.25em] text-black/50 font-medium`}
               >
-                Pioneering Architectural Excellence in South Punjab
+                Setting the standard for real estate in South Punjab
               </p>
             </div>
 
@@ -180,17 +180,17 @@ export default function AboutSection() {
             <p
               className={`${textFont.className} animate-text-item text-xs sm:text-sm md:text-[14px] leading-[1.8] text-[#44444d] font-normal mb-4`}
             >
-              <strong className="font-semibold text-[#151518]">Nawaz Group of Companies (NGC)</strong> stands as South Punjab&apos;s premier real estate development powerhouse. Renowned for setting landmark residential benchmarks—including{" "}
+              <strong className="font-semibold text-[#151518]">Nawaz Group of Companies (NGC)</strong> is South Punjab&apos;s leading name in real estate development. This group has delivered some of the region&apos;s most recognized residential communities, including{" "}
               <span className="text-[#b89542] font-medium">ATC Villas</span>,{" "}
-              <span className="text-[#b89542] font-medium">Serene Villas</span>, and the prestigious golf-view{" "}
-              <span className="text-[#b89542] font-medium">Rumanza View Villas</span>—our ethos is grounded in uncompromising structural distinction, timely delivery, and generational trust.
+              <span className="text-[#b89542] font-medium">Serene Villas</span>, and the golf-facing{" "}
+              <span className="text-[#b89542] font-medium">Rumanza View Villas</span>. Each built on the same foundation of structural quality, on-time delivery and long-term value.
             </p>
 
             {/* Narrative Paragraph 2 */}
             <p
               className={`${textFont.className} animate-text-item text-xs sm:text-sm md:text-[14px] leading-[1.8] text-[#55555e] font-normal mb-8`}
             >
-              With <strong className="font-semibold text-[#151518]">SBD Commercial Avenue</strong>, Nawaz Group introduces Multan&apos;s next commercial epicenter. Designed to meet global architectural and commercial standards, SBD unites world-class corporate offices, luxury retail showrooms, and prime investment avenues in the city&apos;s most coveted business corridor.
+              Now, with <strong className="font-semibold text-[#151518]">SBD Commercial Avenue</strong>, Nawaz Group brings that same standard to Multan&apos;s commercial sector. Built to meet international architectural and business benchmarks, SBD Commercial Avenue brings together premium office space, high-end retail showrooms, and some of the city&apos;s most sought-after investment addresses, all in one thriving business corridor.
             </p>
 
             {/* Minimal Project Attributes */}
