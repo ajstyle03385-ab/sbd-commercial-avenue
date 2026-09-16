@@ -289,7 +289,7 @@ export default function ApartmentDetailsPage() {
               </h1>
 
               <p className={`${textFont.className} text-xs sm:text-sm text-[#55555e] font-light leading-relaxed max-w-2xl`}>
-                SBD Commercial Avenue presents an exclusive collection of 1-Bed and 2-Bed executive suites situated on DHA Multan Main Boulevard. Crafted with 12-ft grand ceilings, light wells with vertical greenery, private balconies, and dedicated high-speed resident elevators.
+                Located directly on DHA Multan&apos;s Main Boulevard, SBD Commercial Avenue provides a unique selection of executive suites with one or two bedrooms. Each apartment features private balconies, high-speed resident elevators, 12-foot grand ceilings, and natural light wells surrounded by flora.
               </p>
 
               {/* 4 Feature Badges (Warm Ivory & Gold) */}
