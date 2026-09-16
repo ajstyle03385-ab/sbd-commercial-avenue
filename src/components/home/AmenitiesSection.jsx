@@ -31,13 +31,13 @@ const amenities = [
   {
     icon: Car,
     title: "60-Bay Basement Parking",
-    desc: "Subterranean secure parking with dual 20-foot wide driveways, EV charging stations, and direct lift connection.",
+    desc: "Elegant subterranean secured parking with dual 20-foot-wide driveways, EV charging stations, and direct lift connection.",
     badge: "Subterranean",
   },
   {
     icon: Building,
     title: "4 High-Speed Elevators",
-    desc: "High-capacity passenger and cargo elevators ensuring seamless vertical transit between retail, parking, and residences.",
+    desc: "Experience seamless vertical transit with high-capacity passenger and cargo elevators between retail, parking, and residences.",
     badge: "Vertical Transit",
   },
   {
@@ -157,7 +157,7 @@ export default function AmenitiesSection() {
 
           <div className="mb-2">
             <FoldText
-              text="World-Class Amenities"
+              text="Amenities Built to a Global Standard"
               splitBy="char"
               hinge="top"
               trigger="scroll"
@@ -173,7 +173,7 @@ export default function AmenitiesSection() {
           </div>
 
           <p className={`${textFont.className} mt-2 text-xs sm:text-sm text-[#55555e] font-normal leading-relaxed`}>
-            Designed to match global commercial standards &mdash; integrating cutting-edge infrastructure, uninterrupted utilities, and elite lifestyle conveniences.
+            Engineered to match international commercial benchmarks with advanced infrastructure, uninterrupted utilities, and premium lifestyle features throughout.
           </p>
         </div>
 
