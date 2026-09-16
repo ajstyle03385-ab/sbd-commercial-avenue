@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 const navigationLinks = [
   { name: "Home", href: "#top" },
@@ -17,6 +17,7 @@ const navigationLinks = [
 
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
 
   const [isVisible, setIsVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -96,11 +97,27 @@ export default function Header() {
     };
   }, [isMenuOpen]);
 
-  // Smooth Scroll Anchor Click Handler
+  // Smooth Scroll Anchor & Multi-page Navigation Handler
   const handleNavClick = (e, href) => {
+    setIsMenuOpen(false);
+
+    // If currently on /apartments or any other page, navigate back to Home
+    if (pathname !== "/") {
+      if (href.startsWith("#")) {
+        e.preventDefault();
+        const targetId = href.replace("#", "");
+        if (targetId === "top" || href === "#") {
+          router.push("/");
+        } else {
+          router.push(`/${href}`);
+        }
+      }
+      return;
+    }
+
+    // In-page smooth scroll on Home page
     if (href.startsWith("#")) {
       e.preventDefault();
-      setIsMenuOpen(false);
 
       const targetId = href.replace("#", "");
       if (targetId === "top" || href === "#") {
@@ -152,9 +169,9 @@ export default function Header() {
         <div className="mx-auto flex h-16 sm:h-20 max-w-[1440px] items-center justify-between px-4 sm:px-8 lg:px-12">
           {/* Logo */}
           <Link
-            href="#top"
+            href="/"
             onClick={(e) => handleNavClick(e, "#top")}
-            className="group relative z-50 flex items-center"
+            className="group relative z-50 flex items-center cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <div className="flex items-center justify-center transition duration-300 group-hover:scale-105">

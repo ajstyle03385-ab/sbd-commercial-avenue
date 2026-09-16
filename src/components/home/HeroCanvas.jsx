@@ -111,45 +111,53 @@ export default function HeroCanvas() {
       context.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
     };
 
+    const startTime = Date.now();
+    const MIN_LOADER_TIME = 1500; // 1.5s minimum so every visitor enjoys the luxury branding & progress animation
+
     const startScrollAnimation = () => {
       if (hasStartedAnimation) return;
       hasStartedAnimation = true;
       clearTimeout(failsafeTimer);
 
-      setLoadingProgress(100);
-      setIsLoaded(true);
-      drawFrame(0);
+      const elapsed = Date.now() - startTime;
+      const delay = Math.max(0, MIN_LOADER_TIME - elapsed);
 
-      window.dispatchEvent(new Event("sbd_loaded"));
-      document.body.classList.add("sbd-ready");
+      setTimeout(() => {
+        setLoadingProgress(100);
+        setIsLoaded(true);
+        drawFrame(0);
 
-      gsapContext = gsap.context(() => {
-        gsap.to(frameRef.current, {
-          current: FRAME_COUNT - 1,
-          ease: "none",
-          snap: { current: 1 },
-          scrollTrigger: {
-            trigger: section,
-            start: "top top",
-            end: "bottom bottom",
-            pin: stickyContainerRef.current,
-            pinSpacing: false,
-            scrub: window.innerWidth < 768 ? 0.08 : 0.35,
-            invalidateOnRefresh: true,
-          },
-          onUpdate: () => {
-            const frame = Math.min(
-              FRAME_COUNT - 1,
-              Math.max(0, Math.round(frameRef.current.current))
-            );
-            drawFrame(frame);
-          },
-        });
-      }, section);
+        window.dispatchEvent(new Event("sbd_loaded"));
+        document.body.classList.add("sbd-ready");
 
-      ScrollTrigger.refresh();
-      // Second refresh ensures dynamic layout recalculation
-      setTimeout(() => ScrollTrigger.refresh(), 200);
+        gsapContext = gsap.context(() => {
+          gsap.to(frameRef.current, {
+            current: FRAME_COUNT - 1,
+            ease: "none",
+            snap: { current: 1 },
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: "bottom bottom",
+              pin: stickyContainerRef.current,
+              pinSpacing: false,
+              scrub: window.innerWidth < 768 ? 0.08 : 0.35,
+              invalidateOnRefresh: true,
+            },
+            onUpdate: () => {
+              const frame = Math.min(
+                FRAME_COUNT - 1,
+                Math.max(0, Math.round(frameRef.current.current))
+              );
+              drawFrame(frame);
+            },
+          });
+        }, section);
+
+        ScrollTrigger.refresh();
+        // Second refresh ensures dynamic layout recalculation
+        setTimeout(() => ScrollTrigger.refresh(), 200);
+      }, delay);
     };
 
     setCanvasSize();
