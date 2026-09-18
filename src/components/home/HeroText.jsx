@@ -104,14 +104,14 @@ export default function HeroText({ sectionRef }) {
           <p
             className={`${smallFont.className} mb-2 sm:mb-3 text-[8.5px] sm:text-[10px] uppercase tracking-[0.35em] sm:tracking-[0.5em] text-[#d5b45f]`}
           >
-            Southern Business District
+            Southern Business District • DHA Multan
           </p>
 
-          <h1
+          <div
             className={`${headingFont.className} text-5xl xs:text-6xl sm:text-8xl md:text-9xl font-medium leading-none tracking-[0.04em] text-white`}
           >
             SBD
-          </h1>
+          </div>
 
           <div className="mx-auto my-3 sm:my-4 h-px w-16 sm:w-24 bg-[#d5b45f]/80" />
 

@@ -3,8 +3,23 @@ import Header from "@/components/common/Header";
 import SmoothScrollProvider from "@/components/common/SmoothScrollProvider";
 
 export const metadata = {
-  title: "SBD Commercial Avenue | Nawaz Group",
-  description: "Southern Business District - Premier Commercial & Modern Spaces in Multan by Nawaz Group",
+  title: "SBD Commercial Avenue: DHA Multan | Commercial & Living",
+  description:
+    "Own DHA Multan’s Main Boulevard. SBD Commercial Avenue offers double-height shops with mezzanines and luxury apartments. 30% booking. Download payment plans.",
+  openGraph: {
+    title: "SBD Commercial Avenue: DHA Multan | Commercial & Living",
+    description:
+      "Own DHA Multan’s Main Boulevard. SBD Commercial Avenue offers double-height shops with mezzanines and luxury apartments. 30% booking. Download payment plans.",
+    type: "website",
+    locale: "en_PK",
+    siteName: "SBD Commercial Avenue",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SBD Commercial Avenue: DHA Multan | Commercial & Living",
+    description:
+      "Own DHA Multan’s Main Boulevard. SBD Commercial Avenue offers double-height shops with mezzanines and luxury apartments. 30% booking. Download payment plans.",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico" },
