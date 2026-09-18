@@ -3,6 +3,12 @@ import Header from "@/components/common/Header";
 import SmoothScrollProvider from "@/components/common/SmoothScrollProvider";
 
 export const metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes("localhost")
+      ? process.env.NEXT_PUBLIC_APP_URL
+      : "https://sbdcommercialavenue.com")
+  ),
   title: "SBD Commercial Avenue: DHA Multan | Commercial & Living",
   description:
     "Own DHA Multan’s Main Boulevard. SBD Commercial Avenue offers double-height shops with mezzanines and luxury apartments. 30% booking. Download payment plans.",
@@ -19,6 +25,9 @@ export const metadata = {
     title: "SBD Commercial Avenue: DHA Multan | Commercial & Living",
     description:
       "Own DHA Multan’s Main Boulevard. SBD Commercial Avenue offers double-height shops with mezzanines and luxury apartments. 30% booking. Download payment plans.",
+  },
+  verification: {
+    google: "wZE66IKiX0xge9C0wT0OG56EHnRPO0JJDvJhUB7A8Vc",
   },
   icons: {
     icon: [
