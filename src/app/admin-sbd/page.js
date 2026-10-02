@@ -2,13 +2,11 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Shield,
   Users,
   Phone,
   Mail,
-  MessageSquare,
   CheckCircle2,
   Clock,
   Download,
@@ -25,18 +23,19 @@ import {
   Lock,
   User,
   Sparkles,
-  Calendar,
-  Building,
   TrendingUp,
-  SlidersHorizontal,
-  ChevronDown,
   PhoneCall,
   Send,
+  FileText,
+  UserPlus,
 } from "lucide-react";
+import BlogManagement from "@/components/admin/BlogManagement";
+import UserManagement from "@/components/admin/UserManagement";
 
 export default function AdminDashboard() {
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -48,14 +47,14 @@ export default function AdminDashboard() {
   const [inquiries, setInquiries] = useState([]);
   const [downloads, setDownloads] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("leads"); // "leads" | "downloads" | "info"
+  const [activeTab, setActiveTab] = useState("leads"); // "leads" | "downloads" | "blogs" | "users" | "info"
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState("newest"); // "newest" | "oldest"
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState(null);
 
-  // Modals
+  // Modals & Action Notices
   const [selectedLead, setSelectedLead] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
@@ -73,45 +72,60 @@ export default function AdminDashboard() {
   });
   const [isSubmittingNewLead, setIsSubmittingNewLead] = useState(false);
 
-  // Check login on mount
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const savedAuth = localStorage.getItem("sbd_admin_auth");
-        if (savedAuth) {
-          const parsed = JSON.parse(savedAuth);
-          if (parsed.authenticated) {
-            setIsAuthenticated(true);
-          }
-        }
-      } catch (e) {
-        console.error("Auth check error", e);
-      } finally {
-        setIsCheckingAuth(false);
-      }
-    }, 0);
-    return () => clearTimeout(timer);
+  // Toast notification helper
+  const showToast = useCallback((message, type = "success") => {
+    setActionNotice({ message, type });
+    setTimeout(() => {
+      setActionNotice(null);
+    }, 3500);
   }, []);
 
-  // Fetch inquiries from API
-  const fetchInquiries = useCallback(async (silent = false) => {
-    if (!silent) setIsLoading(true);
+  // Check login on mount
+  useEffect(() => {
     try {
-      const res = await fetch("/api/inquiries?limit=300");
-      const data = await res.json();
-      if (data.status === "success") {
-        setInquiries(data.data || []);
-        setLastRefreshed(new Date());
+      const savedAuth = localStorage.getItem("sbd_admin_auth");
+      if (savedAuth) {
+        const parsed = JSON.parse(savedAuth);
+        if (parsed.authenticated) {
+          setIsAuthenticated(true);
+          setCurrentUser(parsed);
+          // If user is a blog_editor, restrict initial tab to "blogs"
+          if (parsed.role === "blog_editor") {
+            setActiveTab("blogs");
+          }
+        }
       }
-    } catch (error) {
-      console.error("Error loading inquiries:", error);
+    } catch (e) {
+      console.error("Auth check error", e);
     } finally {
-      if (!silent) setIsLoading(false);
+      setIsCheckingAuth(false);
     }
   }, []);
 
-  // Fetch download logs
+  // Fetch inquiries from API (Super Admin only)
+  const fetchInquiries = useCallback(
+    async (silent = false) => {
+      if (currentUser?.role === "blog_editor") return;
+      if (!silent) setIsLoading(true);
+      try {
+        const res = await fetch("/api/inquiries?limit=300");
+        const data = await res.json();
+        if (data.status === "success") {
+          setInquiries(data.data || []);
+          setLastRefreshed(new Date());
+        }
+      } catch (error) {
+        console.error("Error loading inquiries:", error);
+      } finally {
+        if (!silent) setIsLoading(false);
+      }
+    },
+    [currentUser?.role]
+  );
+
+  // Fetch download logs (Super Admin only)
   const fetchDownloads = useCallback(async () => {
+    if (currentUser?.role === "blog_editor") return;
     try {
       const res = await fetch("/api/downloads");
       const data = await res.json();
@@ -121,26 +135,25 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error("Error loading downloads:", error);
     }
-  }, []);
+  }, [currentUser?.role]);
 
   // Load data once authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
-    const timer = setTimeout(() => {
+    if (currentUser?.role !== "blog_editor") {
       fetchInquiries();
       fetchDownloads();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [isAuthenticated, fetchInquiries, fetchDownloads]);
+    }
+  }, [isAuthenticated, currentUser?.role, fetchInquiries, fetchDownloads]);
 
-  // Auto-refresh interval (every 30 seconds)
+  // Auto-refresh interval (for leads)
   useEffect(() => {
-    if (!isAuthenticated || !autoRefresh) return;
+    if (!isAuthenticated || !autoRefresh || currentUser?.role === "blog_editor") return;
     const interval = setInterval(() => {
       fetchInquiries(true);
     }, 30000);
     return () => clearInterval(interval);
-  }, [isAuthenticated, autoRefresh, fetchInquiries]);
+  }, [isAuthenticated, autoRefresh, currentUser?.role, fetchInquiries]);
 
   // Login handler
   const handleLogin = async (e) => {
@@ -162,7 +175,15 @@ export default function AdminDashboard() {
 
       if (res.ok && data.status === "success") {
         setIsAuthenticated(true);
+        setCurrentUser(data.data);
         localStorage.setItem("sbd_admin_auth", JSON.stringify(data.data));
+
+        // Enforce tab for Blog Editor
+        if (data.data.role === "blog_editor") {
+          setActiveTab("blogs");
+        } else {
+          setActiveTab("leads");
+        }
       } else {
         setLoginError(data.message || "Invalid username or password. Please try again.");
       }
@@ -176,13 +197,13 @@ export default function AdminDashboard() {
   // Logout handler
   const handleLogout = () => {
     setIsAuthenticated(false);
+    setCurrentUser(null);
     localStorage.removeItem("sbd_admin_auth");
   };
 
   // Update lead status
   const handleStatusChange = async (leadId, newStatus) => {
     try {
-      // Optimistic update
       setInquiries((prev) =>
         prev.map((item) => (item._id === leadId ? { ...item, status: newStatus } : item))
       );
@@ -265,14 +286,6 @@ export default function AdminDashboard() {
     }
   };
 
-  // Toast notification helper
-  const showToast = (message, type = "success") => {
-    setActionNotice({ message, type });
-    setTimeout(() => {
-      setActionNotice(null);
-    }, 3500);
-  };
-
   // Export to CSV
   const handleExportCSV = () => {
     if (inquiries.length === 0) {
@@ -299,7 +312,10 @@ export default function AdminDashboard() {
     const rows = inquiries.map((lead) => {
       const createdDate = lead.createdAt ? new Date(lead.createdAt) : new Date();
       const dateStr = createdDate.toLocaleDateString("en-PK");
-      const timeStr = createdDate.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" });
+      const timeStr = createdDate.toLocaleTimeString("en-PK", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 
       const cleanText = (str) =>
         str ? `"${String(str).replace(/"/g, '""').replace(/(\r\n|\n|\r)/gm, " ")}"` : '""';
@@ -321,16 +337,12 @@ export default function AdminDashboard() {
       ].join(",");
     });
 
-    // Add BOM for proper UTF-8 Excel support
     const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `SBD_Leads_${new Date().toISOString().slice(0, 10)}.csv`
-    );
+    link.setAttribute("download", `SBD_Leads_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -346,7 +358,9 @@ export default function AdminDashboard() {
       cleanPhone = "92" + cleanPhone;
     }
     const text = encodeURIComponent(
-      `Assalam o Alaikum ${name || "Sir/Madam"}! Thank you for your inquiry for SBD Commercial Avenue Multan (${unitType || "Commercial Space"}). How can we assist you today with the pricing & booking details?`
+      `Assalam o Alaikum ${name || "Sir/Madam"}! Thank you for your inquiry for SBD Commercial Avenue (${
+        unitType || "Commercial Space"
+      }). How can we assist you today with the pricing & booking details?`
     );
     return `https://wa.me/${cleanPhone}?text=${text}`;
   };
@@ -358,11 +372,8 @@ export default function AdminDashboard() {
     const contacted = inquiries.filter(
       (i) => i.status === "Contacted" || i.status === "Follow Up"
     ).length;
-    const booked = inquiries.filter(
-      (i) => i.status === "Qualified" || i.status === "Booked"
-    ).length;
+    const booked = inquiries.filter((i) => i.status === "Qualified" || i.status === "Booked").length;
 
-    // Today's inquiries
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayCount = inquiries.filter((i) => {
@@ -378,30 +389,18 @@ export default function AdminDashboard() {
   const filteredInquiries = useMemo(() => {
     return inquiries
       .filter((item) => {
-        // Status filter
-        if (selectedStatus !== "All" && item.status !== selectedStatus) {
-          return false;
-        }
-
-        // Search query filter
+        if (selectedStatus !== "All" && item.status !== selectedStatus) return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
-          const matchName = item.name?.toLowerCase().includes(q);
-          const matchPhone = item.phone?.toLowerCase().includes(q);
-          const matchEmail = item.email?.toLowerCase().includes(q);
-          const matchUnit = item.unitType?.toLowerCase().includes(q);
-          const matchMessage = item.message?.toLowerCase().includes(q);
-          const matchSource = item.source?.toLowerCase().includes(q);
           return (
-            matchName ||
-            matchPhone ||
-            matchEmail ||
-            matchUnit ||
-            matchMessage ||
-            matchSource
+            item.name?.toLowerCase().includes(q) ||
+            item.phone?.toLowerCase().includes(q) ||
+            item.email?.toLowerCase().includes(q) ||
+            item.unitType?.toLowerCase().includes(q) ||
+            item.message?.toLowerCase().includes(q) ||
+            item.source?.toLowerCase().includes(q)
           );
         }
-
         return true;
       })
       .sort((a, b) => {
@@ -411,7 +410,6 @@ export default function AdminDashboard() {
       });
   }, [inquiries, selectedStatus, searchQuery, sortOrder]);
 
-  // Status colors helper
   const getStatusBadge = (status) => {
     switch (status) {
       case "New":
@@ -457,18 +455,22 @@ export default function AdminDashboard() {
 
         <div className="relative w-full max-w-md">
           {/* Card Container */}
-          <div className="rounded-2xl border border-white/10 bg-[#101217]/90 backdrop-blur-2xl p-8 sm:p-10 shadow-2xl shadow-black/80">
+          <div className="rounded-3xl border border-white/10 bg-[#101217]/90 backdrop-blur-2xl p-8 sm:p-10 shadow-2xl shadow-black/80">
             {/* Header / Brand */}
             <div className="text-center mb-8">
               <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-gradient-to-br from-[#d5b45f]/20 to-[#8c6d1f]/10 border border-[#d5b45f]/40 mb-4 shadow-lg shadow-[#d5b45f]/10">
                 <Shield className="h-8 w-8 text-[#d5b45f]" />
               </div>
               <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                Admin Lead Portal
+                Admin & Editorial Portal
               </h1>
               <p className="mt-1 text-xs text-zinc-400">
                 SBD Commercial Avenue • Nawaz Group of Companies
               </p>
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/10 px-3 py-1 text-[11px] text-zinc-400">
+                <Lock className="h-3 w-3 text-[#d5b45f]" />
+                <span>Super Admin or Blog Editor Login</span>
+              </div>
             </div>
 
             {/* Error Message */}
@@ -483,7 +485,7 @@ export default function AdminDashboard() {
             <form onSubmit={handleLogin} className="space-y-5">
               <div>
                 <label className="block text-xs uppercase tracking-wider text-zinc-400 font-medium mb-2">
-                  Admin Username
+                  Portal Username
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-500">
@@ -494,7 +496,7 @@ export default function AdminDashboard() {
                     required
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
-                    placeholder="Enter admin username"
+                    placeholder="e.g. admin or writer username"
                     autoComplete="username"
                     className="w-full rounded-xl border border-white/10 bg-[#16181f] py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-500 focus:border-[#d5b45f] focus:outline-none focus:ring-1 focus:ring-[#d5b45f] transition"
                   />
@@ -523,7 +525,7 @@ export default function AdminDashboard() {
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Enter admin password"
+                    placeholder="Enter account password"
                     autoComplete="current-password"
                     className="w-full rounded-xl border border-white/10 bg-[#16181f] py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-500 focus:border-[#d5b45f] focus:outline-none focus:ring-1 focus:ring-[#d5b45f] transition"
                   />
@@ -539,7 +541,7 @@ export default function AdminDashboard() {
                 {isLoggingIn ? (
                   <>
                     <div className="h-4 w-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                    <span>Verifying Secure Access...</span>
+                    <span>Authenticating Secure Access...</span>
                   </>
                 ) : (
                   <>
@@ -564,6 +566,8 @@ export default function AdminDashboard() {
       </div>
     );
   }
+
+  const isBlogEditor = currentUser?.role === "blog_editor";
 
   // --------------------------------------------------------------------------
   // 2. MAIN ADMIN DASHBOARD
@@ -601,25 +605,33 @@ export default function AdminDashboard() {
                 <span className="text-sm font-semibold text-white tracking-wide">
                   SBD Commercial Avenue
                 </span>
-                <span className="rounded bg-[#d5b45f]/20 border border-[#d5b45f]/30 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#d5b45f]">
-                  Admin CRM
-                </span>
+                {isBlogEditor ? (
+                  <span className="rounded bg-cyan-500/20 border border-cyan-500/30 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-cyan-300">
+                    Blog Studio
+                  </span>
+                ) : (
+                  <span className="rounded bg-[#d5b45f]/20 border border-[#d5b45f]/30 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#d5b45f]">
+                    Super Admin
+                  </span>
+                )}
               </div>
               <p className="text-[10px] text-zinc-400">
-                Nawaz Group • Real-Time Lead Collection System
+                {isBlogEditor
+                  ? `Content Editorial Portal • Logged in as ${currentUser?.displayName || currentUser?.user}`
+                  : `Nawaz Group • Real-Time CRM & CMS Management`}
               </p>
             </div>
           </div>
 
           {/* Right Controls */}
           <div className="flex items-center gap-2 sm:gap-4">
-            {/* Live Indicator */}
+            {/* MongoDB status */}
             <div className="hidden md:flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-400 font-medium">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
-              <span>MongoDB Connected</span>
+              <span>Database Active</span>
             </div>
 
             {/* Visit Website Link */}
@@ -631,6 +643,12 @@ export default function AdminDashboard() {
               <span>View Site</span>
               <ExternalLink className="h-3 w-3" />
             </Link>
+
+            {/* User Chip */}
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-zinc-300">
+              <User className="h-3.5 w-3.5 text-[#d5b45f]" />
+              <span className="font-medium">{currentUser?.displayName || currentUser?.user}</span>
+            </div>
 
             {/* Logout Button */}
             <button
@@ -647,166 +665,238 @@ export default function AdminDashboard() {
       {/* Main Container */}
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
         
-        {/* Welcome & Action Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        {/* Navigation Tabs Bar */}
+        <div className="flex items-center gap-2 border-b border-white/10 mb-6 overflow-x-auto">
+          {/* If Blog Editor: ONLY show Blogs Tab */}
+          {isBlogEditor ? (
+            <button
+              onClick={() => setActiveTab("blogs")}
+              className="flex items-center gap-2 border-b-2 border-[#d5b45f] py-3 px-4 text-xs font-semibold uppercase tracking-wider text-[#d5b45f] cursor-default"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>📝 Blog Management & Publishing</span>
+            </button>
+          ) : (
+            /* Super Admin Tabs */
+            <>
+              <button
+                onClick={() => setActiveTab("leads")}
+                className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  activeTab === "leads"
+                    ? "border-[#d5b45f] text-[#d5b45f]"
+                    : "border-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Form Submissions ({inquiries.length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab("downloads")}
+                className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  activeTab === "downloads"
+                    ? "border-[#d5b45f] text-[#d5b45f]"
+                    : "border-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Brochure Downloads ({downloads.length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab("blogs")}
+                className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  activeTab === "blogs"
+                    ? "border-[#d5b45f] text-[#d5b45f]"
+                    : "border-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>📝 Blog Management</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab("users")}
+                className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  activeTab === "users"
+                    ? "border-[#d5b45f] text-[#d5b45f]"
+                    : "border-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>👥 Team & Blog Writers</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab("info")}
+                className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  activeTab === "info"
+                    ? "border-[#d5b45f] text-[#d5b45f]"
+                    : "border-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Shield className="h-3.5 w-3.5" />
+                <span>Security & Credentials</span>
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* ------------------------------------------------------------------ */}
+        {/* TAB: BLOG MANAGEMENT (Visible to both Super Admin & Blog Editor) */}
+        {/* ------------------------------------------------------------------ */}
+        {activeTab === "blogs" && (
           <div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">
-              Customer Leads & Inquiries
-            </h1>
-            <p className="text-xs text-zinc-400 mt-1">
-              All website form submissions are instantly captured and stored here for your sales team.
-            </p>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Auto Refresh Toggle */}
-            <button
-              onClick={() => setAutoRefresh(!autoRefresh)}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition cursor-pointer ${
-                autoRefresh
-                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                  : "border-white/10 bg-white/5 text-zinc-400"
-              }`}
-              title="Toggle automatic refresh every 30 seconds"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${autoRefresh ? "animate-spin-slow" : ""}`} />
-              <span>Auto-Sync {autoRefresh ? "ON" : "OFF"}</span>
-            </button>
-
-            {/* Manual Refresh */}
-            <button
-              onClick={() => fetchInquiries()}
-              disabled={isLoading}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs text-zinc-300 hover:text-white transition cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </button>
-
-            {/* Export CSV */}
-            <button
-              onClick={handleExportCSV}
-              className="flex items-center gap-1.5 rounded-lg border border-[#d5b45f]/40 bg-[#d5b45f]/15 hover:bg-[#d5b45f]/25 px-3 py-2 text-xs font-medium text-[#d5b45f] transition cursor-pointer"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              <span>Export CSV (Excel)</span>
-            </button>
-
-            {/* Add Lead Manually */}
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#d5b45f] to-[#b89542] hover:from-[#e2c374] hover:to-[#c8a44d] px-3.5 py-2 text-xs font-semibold text-black transition cursor-pointer shadow-sm"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>+ Add Lead</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 4 Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {/* Card 1: Total Leads */}
-          <div className="rounded-2xl border border-white/10 bg-[#101217] p-4 sm:p-5">
-            <div className="flex items-center justify-between text-zinc-400 mb-2">
-              <span className="text-xs uppercase tracking-wider font-medium">Total Inquiries</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-zinc-300">
-                <Users className="h-4 w-4" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                  <span>Editorial & Blog Studio</span>
+                  <span className="rounded-full bg-[#d5b45f]/20 text-[#d5b45f] border border-[#d5b45f]/40 text-[10px] px-2.5 py-0.5 uppercase tracking-wider font-semibold">
+                    Live CMS
+                  </span>
+                </h1>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Create, format, and publish articles, market investment guides, and construction updates for visitors.
+                </p>
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-bold text-white">{stats.total}</div>
-            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
-              <TrendingUp className="h-3 w-3 text-emerald-400" />
-              <span>{stats.todayCount} received today</span>
-            </div>
+
+            <BlogManagement currentUser={currentUser} showToast={showToast} />
           </div>
-
-          {/* Card 2: New Leads */}
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.04] p-4 sm:p-5">
-            <div className="flex items-center justify-between text-amber-400 mb-2">
-              <span className="text-xs uppercase tracking-wider font-medium">New Leads</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-                <Sparkles className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="text-2xl sm:text-3xl font-bold text-amber-400">{stats.newLeads}</div>
-            <div className="mt-1 text-[11px] text-amber-400/80">
-              {stats.newLeads > 0 ? "⚠️ Requires immediate contact" : "All caught up"}
-            </div>
-          </div>
-
-          {/* Card 3: In Discussion */}
-          <div className="rounded-2xl border border-blue-500/30 bg-blue-500/[0.04] p-4 sm:p-5">
-            <div className="flex items-center justify-between text-blue-400 mb-2">
-              <span className="text-xs uppercase tracking-wider font-medium">In Follow-Up</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400">
-                <PhoneCall className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="text-2xl sm:text-3xl font-bold text-blue-400">{stats.contacted}</div>
-            <div className="mt-1 text-[11px] text-zinc-400">Contacted / Follow-up active</div>
-          </div>
-
-          {/* Card 4: Booked / Converted */}
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-4 sm:p-5">
-            <div className="flex items-center justify-between text-emerald-400 mb-2">
-              <span className="text-xs uppercase tracking-wider font-medium">Qualified / Booked</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="text-2xl sm:text-3xl font-bold text-emerald-400">{stats.booked}</div>
-            <div className="mt-1 text-[11px] text-zinc-400">High intent / Finalized</div>
-          </div>
-        </div>
-
-        {/* Tabs Bar */}
-        <div className="flex items-center gap-2 border-b border-white/10 mb-6">
-          <button
-            onClick={() => setActiveTab("leads")}
-            className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
-              activeTab === "leads"
-                ? "border-[#d5b45f] text-[#d5b45f]"
-                : "border-transparent text-zinc-400 hover:text-white"
-            }`}
-          >
-            <Users className="h-3.5 w-3.5" />
-            <span>Form Submissions ({inquiries.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("downloads")}
-            className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
-              activeTab === "downloads"
-                ? "border-[#d5b45f] text-[#d5b45f]"
-                : "border-transparent text-zinc-400 hover:text-white"
-            }`}
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Brochure Downloads ({downloads.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("info")}
-            className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
-              activeTab === "info"
-                ? "border-[#d5b45f] text-[#d5b45f]"
-                : "border-transparent text-zinc-400 hover:text-white"
-            }`}
-          >
-            <Shield className="h-3.5 w-3.5" />
-            <span>Portal Security & Info</span>
-          </button>
-        </div>
+        )}
 
         {/* ------------------------------------------------------------------ */}
-        {/* TAB 1: LEADS MANAGEMENT */}
+        {/* TAB: USER MANAGEMENT (SUPER ADMIN ONLY) */}
         {/* ------------------------------------------------------------------ */}
-        {activeTab === "leads" && (
-          <div className="space-y-4">
-            {/* Search & Status Filters Bar */}
+        {!isBlogEditor && activeTab === "users" && (
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h1 className="text-2xl font-bold text-white tracking-tight">
+                  Team & Writer Account Management
+                </h1>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Create dedicated user credentials for content creators with isolated blog-only permissions.
+                </p>
+              </div>
+            </div>
+
+            <UserManagement currentUser={currentUser} showToast={showToast} />
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------------ */}
+        {/* TAB 1: LEADS MANAGEMENT (SUPER ADMIN ONLY) */}
+        {/* ------------------------------------------------------------------ */}
+        {!isBlogEditor && activeTab === "leads" && (
+          <div className="space-y-6">
+            {/* Header & Quick Action Strip */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-bold text-white tracking-tight">
+                  Customer Leads & Inquiries
+                </h1>
+                <p className="text-xs text-zinc-400 mt-1">
+                  All website form submissions are instantly captured and stored here for your sales team.
+                </p>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  onClick={() => setAutoRefresh(!autoRefresh)}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition cursor-pointer ${
+                    autoRefresh
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-white/5 text-zinc-400"
+                  }`}
+                  title="Toggle automatic refresh every 30 seconds"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${autoRefresh ? "animate-spin-slow" : ""}`} />
+                  <span>Auto-Sync {autoRefresh ? "ON" : "OFF"}</span>
+                </button>
+
+                <button
+                  onClick={() => fetchInquiries()}
+                  disabled={isLoading}
+                  className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs text-zinc-300 hover:text-white transition cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                  <span>Refresh</span>
+                </button>
+
+                <button
+                  onClick={handleExportCSV}
+                  className="flex items-center gap-1.5 rounded-lg border border-[#d5b45f]/40 bg-[#d5b45f]/15 hover:bg-[#d5b45f]/25 px-3 py-2 text-xs font-medium text-[#d5b45f] transition cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  <span>Export CSV (Excel)</span>
+                </button>
+
+                <button
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#d5b45f] to-[#b89542] hover:from-[#e2c374] hover:to-[#c8a44d] px-3.5 py-2 text-xs font-semibold text-black transition cursor-pointer shadow-sm"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>+ Add Lead</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Metric Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-2xl border border-white/10 bg-[#101217] p-4 sm:p-5">
+                <div className="flex items-center justify-between text-zinc-400 mb-2">
+                  <span className="text-xs uppercase tracking-wider font-medium">Total Inquiries</span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-zinc-300">
+                    <Users className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="text-2xl sm:text-3xl font-bold text-white">{stats.total}</div>
+                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
+                  <TrendingUp className="h-3 w-3 text-emerald-400" />
+                  <span>{stats.todayCount} received today</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.04] p-4 sm:p-5">
+                <div className="flex items-center justify-between text-amber-400 mb-2">
+                  <span className="text-xs uppercase tracking-wider font-medium">New Leads</span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="text-2xl sm:text-3xl font-bold text-amber-400">{stats.newLeads}</div>
+                <div className="mt-1 text-[11px] text-amber-400/80">
+                  {stats.newLeads > 0 ? "⚠️ Requires immediate contact" : "All caught up"}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-blue-500/30 bg-blue-500/[0.04] p-4 sm:p-5">
+                <div className="flex items-center justify-between text-blue-400 mb-2">
+                  <span className="text-xs uppercase tracking-wider font-medium">In Follow-Up</span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400">
+                    <PhoneCall className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="text-2xl sm:text-3xl font-bold text-blue-400">{stats.contacted}</div>
+                <div className="mt-1 text-[11px] text-zinc-400">Contacted / Follow-up active</div>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-4 sm:p-5">
+                <div className="flex items-center justify-between text-emerald-400 mb-2">
+                  <span className="text-xs uppercase tracking-wider font-medium">Qualified / Booked</span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="text-2xl sm:text-3xl font-bold text-emerald-400">{stats.booked}</div>
+                <div className="mt-1 text-[11px] text-zinc-400">High intent / Finalized</div>
+              </div>
+            </div>
+
+            {/* Search & Filters */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#101217] p-4">
-              {/* Search Bar */}
               <div className="relative flex-1 max-w-md">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-500">
                   <Search className="h-4 w-4" />
@@ -828,7 +918,6 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              {/* Status Filter Tabs */}
               <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
                 {["All", "New", "Contacted", "Follow Up", "Qualified", "Booked", "Closed"].map(
                   (status) => (
@@ -852,7 +941,6 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              {/* Sort Order */}
               <div className="flex items-center gap-2">
                 <span className="text-xs text-zinc-400">Sort:</span>
                 <select
@@ -882,19 +970,8 @@ export default function AdminDashboard() {
                   <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1">
                     {searchQuery || selectedStatus !== "All"
                       ? "No leads matched your filter criteria. Try clearing search or status filters."
-                      : "No customer inquiries have been submitted yet. Test the contact form on the home page or click '+ Add Lead' above to manually create one."}
+                      : "No customer inquiries have been submitted yet."}
                   </p>
-                  {(searchQuery || selectedStatus !== "All") && (
-                    <button
-                      onClick={() => {
-                        setSearchQuery("");
-                        setSelectedStatus("All");
-                      }}
-                      className="mt-4 rounded-lg bg-white/10 px-3.5 py-1.5 text-xs text-white hover:bg-white/15"
-                    >
-                      Reset Filters
-                    </button>
-                  )}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -906,7 +983,7 @@ export default function AdminDashboard() {
                         <th className="py-3.5 px-4 font-semibold">Contact / Actions</th>
                         <th className="py-3.5 px-4 font-semibold">Interested Unit</th>
                         <th className="py-3.5 px-4 font-semibold">Message / Details</th>
-                        <th className="py-3.5 px-4 font-semibold">Status (Click to Change)</th>
+                        <th className="py-3.5 px-4 font-semibold">Status</th>
                         <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                       </tr>
                     </thead>
@@ -930,13 +1007,11 @@ export default function AdminDashboard() {
                             key={lead._id}
                             className="hover:bg-white/[0.02] transition duration-150 group"
                           >
-                            {/* Date */}
                             <td className="py-3.5 px-4 whitespace-nowrap text-zinc-400">
                               <div className="font-medium text-zinc-300">{formattedDate}</div>
                               <div className="text-[10px] text-zinc-500">{formattedTime}</div>
                             </td>
 
-                            {/* Customer Name */}
                             <td className="py-3.5 px-4">
                               <div className="font-semibold text-white text-sm">{lead.name}</div>
                               <div className="text-[10px] text-zinc-400 flex items-center gap-1 mt-0.5">
@@ -945,40 +1020,33 @@ export default function AdminDashboard() {
                               </div>
                             </td>
 
-                            {/* Contact Details & Quick Buttons */}
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <div className="font-mono text-xs text-zinc-200 font-medium mb-1.5">
                                 {lead.phone}
                               </div>
                               <div className="flex items-center gap-1.5">
-                                {/* WhatsApp Button */}
                                 <a
                                   href={waLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 rounded-md bg-[#25D366]/20 border border-[#25D366]/40 hover:bg-[#25D366] text-[#25D366] hover:text-black px-2 py-0.5 text-[10px] font-semibold transition"
-                                  title="Open chat on WhatsApp with pre-filled message"
                                 >
                                   <Send className="h-2.5 w-2.5" />
                                   <span>WhatsApp</span>
                                 </a>
 
-                                {/* Direct Call */}
                                 <a
                                   href={`tel:${lead.phone}`}
                                   className="inline-flex items-center gap-1 rounded-md bg-white/5 border border-white/10 hover:bg-white/15 text-zinc-300 px-2 py-0.5 text-[10px] transition"
-                                  title="Direct phone call"
                                 >
                                   <Phone className="h-2.5 w-2.5" />
                                   <span>Call</span>
                                 </a>
 
-                                {/* Direct Email if available */}
                                 {lead.email && (
                                   <a
                                     href={`mailto:${lead.email}`}
                                     className="inline-flex items-center gap-1 rounded-md bg-white/5 border border-white/10 hover:bg-white/15 text-zinc-300 px-2 py-0.5 text-[10px] transition"
-                                    title={lead.email}
                                   >
                                     <Mail className="h-2.5 w-2.5" />
                                     <span>Email</span>
@@ -987,7 +1055,6 @@ export default function AdminDashboard() {
                               </div>
                             </td>
 
-                            {/* Interested Unit */}
                             <td className="py-3.5 px-4 max-w-[220px]">
                               <div className="font-medium text-zinc-200 text-xs truncate">
                                 {lead.unitType || "General Inquiry"}
@@ -999,18 +1066,18 @@ export default function AdminDashboard() {
                               )}
                             </td>
 
-                            {/* Message / Details */}
                             <td className="py-3.5 px-4 max-w-[260px]">
                               {lead.message ? (
                                 <p className="text-zinc-400 text-xs line-clamp-2" title={lead.message}>
                                   {lead.message}
                                 </p>
                               ) : (
-                                <span className="text-zinc-600 italic text-[11px]">No message provided</span>
+                                <span className="text-zinc-600 italic text-[11px]">
+                                  No message provided
+                                </span>
                               )}
                             </td>
 
-                            {/* Status Dropdown */}
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <select
                                 value={lead.status || "New"}
@@ -1040,7 +1107,6 @@ export default function AdminDashboard() {
                               </select>
                             </td>
 
-                            {/* Actions (View Details & Delete) */}
                             <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
@@ -1071,9 +1137,9 @@ export default function AdminDashboard() {
         )}
 
         {/* ------------------------------------------------------------------ */}
-        {/* TAB 2: BROCHURE DOWNLOADS LOG */}
+        {/* TAB 2: BROCHURE DOWNLOADS LOG (SUPER ADMIN ONLY) */}
         {/* ------------------------------------------------------------------ */}
-        {activeTab === "downloads" && (
+        {!isBlogEditor && activeTab === "downloads" && (
           <div className="rounded-2xl border border-white/10 bg-[#101217] overflow-hidden shadow-xl p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -1095,7 +1161,7 @@ export default function AdminDashboard() {
 
             {downloads.length === 0 ? (
               <div className="py-12 text-center text-zinc-500 text-xs">
-                No download events logged yet. When visitors click download PDF on the website, records will appear here.
+                No download events logged yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1132,9 +1198,9 @@ export default function AdminDashboard() {
         )}
 
         {/* ------------------------------------------------------------------ */}
-        {/* TAB 3: PORTAL SECURITY & INFO */}
+        {/* TAB 3: PORTAL SECURITY & INFO (SUPER ADMIN ONLY) */}
         {/* ------------------------------------------------------------------ */}
-        {activeTab === "info" && (
+        {!isBlogEditor && activeTab === "info" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="rounded-2xl border border-white/10 bg-[#101217] p-6">
               <div className="flex items-center gap-3 mb-4">
@@ -1142,28 +1208,32 @@ export default function AdminDashboard() {
                   <Lock className="h-5 w-5 text-[#d5b45f]" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Access Credentials</h3>
-                  <p className="text-xs text-zinc-400">Current active administrator credentials</p>
+                  <h3 className="text-base font-semibold text-white">Access Credentials & Security</h3>
+                  <p className="text-xs text-zinc-400">Admin security architecture</p>
                 </div>
               </div>
               <div className="space-y-3 text-xs bg-[#0b0c10] border border-white/5 rounded-xl p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Authorized Username:</span>
+                  <span className="text-zinc-400">Current Logged User:</span>
+                  <code className="text-[#d5b45f] font-semibold bg-white/5 px-2 py-1 rounded">
+                    {currentUser?.user || "admin"} ({currentUser?.role})
+                  </code>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Default Super User:</span>
                   <code className="text-[#d5b45f] font-semibold bg-white/5 px-2 py-1 rounded">
                     admin user
                   </code>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Authorized Password:</span>
-                  <code className="text-[#d5b45f] font-semibold bg-white/5 px-2 py-1 rounded">
-                    ngc@1234
-                  </code>
+                  <span className="text-zinc-400">Portal Hidden Route:</span>
+                  <code className="text-zinc-200 bg-white/5 px-2 py-1 rounded">/admin-sbd</code>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Portal Direct URL:</span>
-                  <code className="text-zinc-200 bg-white/5 px-2 py-1 rounded">
-                    /admin-sbd
-                  </code>
+                  <span className="text-zinc-400">Search Engine Indexing:</span>
+                  <span className="text-red-400 font-semibold text-[11px]">
+                    Disallowed (noindex, nofollow)
+                  </span>
                 </div>
               </div>
             </div>
@@ -1174,19 +1244,22 @@ export default function AdminDashboard() {
                   <Phone className="h-5 w-5 text-emerald-400" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-white">Sales Desk Integration</h3>
-                  <p className="text-xs text-zinc-400">Lead routing details</p>
+                  <h3 className="text-base font-semibold text-white">Sales Desk & Blog Routing</h3>
+                  <p className="text-xs text-zinc-400">System integrations summary</p>
                 </div>
               </div>
               <div className="space-y-3 text-xs text-zinc-300">
                 <p>
-                  • <strong>Public Form:</strong> Located at the bottom of the home page (<code>ContactSection.jsx</code>).
+                  • <strong>Leads Inquiries:</strong> Stored securely in MongoDB collection{" "}
+                  <code>inquiries</code>.
                 </p>
                 <p>
-                  • <strong>Destination:</strong> Form data is securely written to MongoDB database in collection <code>inquiries</code>.
+                  • <strong>Blogs Collection:</strong> Published articles live in MongoDB collection{" "}
+                  <code>blogs</code> and render automatically for web visitors.
                 </p>
                 <p>
-                  • <strong>Follow-up Workflow:</strong> Use the 1-click WhatsApp button to initiate conversation with hot leads within 5 minutes for highest conversion rates.
+                  • <strong>Blog Editor Isolation:</strong> Users with role <code>blog_editor</code>{" "}
+                  cannot query or view customer leads.
                 </p>
               </div>
             </div>
@@ -1209,7 +1282,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 onClick={() => setSelectedLead(null)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white hover:bg-white/10"
+                className="rounded-lg p-1 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1235,11 +1308,10 @@ export default function AdminDashboard() {
               )}
 
               <div className="bg-white/5 p-3 rounded-xl">
-                <span className="text-[10px] uppercase text-zinc-400 font-medium">Interested Property Unit</span>
+                <span className="text-[10px] uppercase text-zinc-400 font-medium">Interested Unit</span>
                 <div className="text-sm text-[#d5b45f] font-medium mt-0.5">{selectedLead.unitType}</div>
               </div>
 
-              {/* Message */}
               <div className="bg-white/5 p-3 rounded-xl">
                 <span className="text-[10px] uppercase text-zinc-400 font-medium">Customer Message</span>
                 <p className="text-zinc-200 mt-1 whitespace-pre-wrap leading-relaxed">
@@ -1257,7 +1329,6 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Action Strip */}
               <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
                 <a
                   href={getWhatsAppLink(selectedLead.phone, selectedLead.name, selectedLead.unitType)}
@@ -1271,7 +1342,7 @@ export default function AdminDashboard() {
 
                 <button
                   onClick={() => setSelectedLead(null)}
-                  className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2.5 text-xs text-zinc-300"
+                  className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2.5 text-xs text-zinc-300 cursor-pointer"
                 >
                   Close
                 </button>
@@ -1294,7 +1365,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                className="rounded-lg p-1 text-zinc-400 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1387,14 +1458,14 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl border border-white/10 px-4 py-2 text-zinc-400 hover:text-white"
+                  className="rounded-xl border border-white/10 px-4 py-2 text-zinc-400 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingNewLead}
-                  className="rounded-xl bg-[#d5b45f] hover:bg-[#e2c374] px-5 py-2 font-semibold text-black transition"
+                  className="rounded-xl bg-[#d5b45f] hover:bg-[#e2c374] px-5 py-2 font-semibold text-black transition cursor-pointer"
                 >
                   {isSubmittingNewLead ? "Saving..." : "Save Lead"}
                 </button>
@@ -1405,7 +1476,7 @@ export default function AdminDashboard() {
       )}
 
       {/* -------------------------------------------------------------------- */}
-      {/* MODAL 3: DELETE CONFIRMATION */}
+      {/* MODAL 3: DELETE LEAD CONFIRMATION */}
       {/* -------------------------------------------------------------------- */}
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
@@ -1420,13 +1491,13 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setDeleteConfirmId(null)}
-                className="rounded-xl border border-white/10 px-4 py-2 text-xs text-zinc-300 hover:text-white"
+                className="rounded-xl border border-white/10 px-4 py-2 text-xs text-zinc-300 hover:text-white cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDeleteLead(deleteConfirmId)}
-                className="rounded-xl bg-red-600 hover:bg-red-500 px-4 py-2 text-xs font-semibold text-white shadow-lg transition"
+                className="rounded-xl bg-red-600 hover:bg-red-500 px-4 py-2 text-xs font-semibold text-white shadow-lg transition cursor-pointer"
               >
                 Yes, Delete
               </button>

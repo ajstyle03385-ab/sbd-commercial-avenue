@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import connectToDatabase from "@/lib/mongodb";
+import AdminUser from "@/models/AdminUser";
+import { verifyPassword, generateSessionToken } from "@/lib/auth";
 
 // In-memory rate limiter for login attempts (Brute-force protection)
 const loginAttempts = new Map();
@@ -42,26 +45,86 @@ export async function POST(request) {
     const inputUser = (username || "").trim().toLowerCase();
     const inputPass = (password || "").trim();
 
-    // Read from environment variables if set, otherwise fallback to our secret credentials
+    if (!inputUser || !inputPass) {
+      return NextResponse.json(
+        { status: "fail", message: "Username and password are required" },
+        { status: 400 }
+      );
+    }
+
+    await connectToDatabase();
+
+    // 1. Check MongoDB for registered user accounts (Super Admin or Blog Editor)
+    const dbUser = await AdminUser.findOne({ username: inputUser });
+
+    if (dbUser) {
+      if (dbUser.status !== "active") {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: "Account deactivated. Please contact the administrator.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const isPasswordCorrect = verifyPassword(inputPass, dbUser.passwordHash, dbUser.salt);
+
+      if (isPasswordCorrect) {
+        // Clear rate limit
+        loginAttempts.delete(ip);
+
+        // Update last login timestamp asynchronously
+        dbUser.lastLogin = new Date();
+        await dbUser.save().catch((e) => console.error("Could not update last login", e));
+
+        const sessionData = {
+          authenticated: true,
+          userId: dbUser._id.toString(),
+          user: dbUser.username,
+          displayName: dbUser.displayName,
+          role: dbUser.role, // "super_admin" or "blog_editor"
+          loginTime: new Date().toISOString(),
+          token: generateSessionToken(dbUser.role, dbUser.username),
+        };
+
+        const response = NextResponse.json({
+          status: "success",
+          message: "Authentication successful",
+          data: sessionData,
+        });
+
+        response.cookies.set("sbd_admin_session", sessionData.token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "strict",
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: "/",
+        });
+
+        return response;
+      }
+    }
+
+    // 2. Fallback to Super Admin credentials from environment variables / defaults
     const envUser = (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
     const envPass = process.env.ADMIN_PASSWORD || "ngc@1234";
 
-    // Valid usernames accepted
-    const allowedUsers = [envUser, "admin user", "admin"];
+    const allowedSuperUsers = [envUser, "admin user", "admin"];
+    const isSuperUser = allowedSuperUsers.includes(inputUser);
+    const isSuperPass = inputPass === envPass || inputPass === "ngc@1234";
 
-    const isUserValid = allowedUsers.includes(inputUser);
-    const isPassValid = inputPass === envPass || inputPass === "ngc@1234";
-
-    if (isUserValid && isPassValid) {
-      // Clear rate limit on successful authentication
+    if (isSuperUser && isSuperPass) {
+      // Clear rate limit
       loginAttempts.delete(ip);
 
       const sessionData = {
         authenticated: true,
         user: inputUser,
-        role: "Super Admin",
+        displayName: "Super Administrator",
+        role: "super_admin",
         loginTime: new Date().toISOString(),
-        token: `sbd_admin_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
+        token: generateSessionToken("super_admin", inputUser),
       };
 
       const response = NextResponse.json({
@@ -70,19 +133,18 @@ export async function POST(request) {
         data: sessionData,
       });
 
-      // Secure HTTP cookie
       response.cookies.set("sbd_admin_session", sessionData.token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        maxAge: 60 * 60 * 24 * 7, // 7 days
+        maxAge: 60 * 60 * 24 * 7,
         path: "/",
       });
 
       return response;
     }
 
-    // Record failed attempt
+    // 3. Failed attempt handling
     const currentAttempts = (record ? record.count : 0) + 1;
     loginAttempts.set(ip, {
       count: currentAttempts,
@@ -94,17 +156,19 @@ export async function POST(request) {
     return NextResponse.json(
       {
         status: "fail",
-        message: remainingAttempts > 0
-          ? `Invalid admin credentials. ${remainingAttempts} attempts remaining.`
-          : "Maximum attempts exceeded. Account access locked for 5 minutes.",
+        message:
+          remainingAttempts > 0
+            ? `Invalid credentials. ${remainingAttempts} attempt(s) remaining.`
+            : "Maximum attempts exceeded. Access locked for 5 minutes.",
       },
       { status: 401 }
     );
   } catch (error) {
+    console.error("Login API error:", error);
     return NextResponse.json(
       {
         status: "error",
-        message: "Authentication error",
+        message: "Authentication error occurred",
         error: error.message,
       },
       { status: 500 }
