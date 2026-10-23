@@ -9,12 +9,42 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 const FRAME_COUNT = 241;
-// First 25 frames (~1.8MB) is enough to unlock instant 60fps interaction
-const READY_FRAME_THRESHOLD = 25;
+// Wait for all 241 building frames so the building animation is 100% loaded when loader completes
+const READY_FRAME_THRESHOLD = FRAME_COUNT;
+const CONCURRENT_LOADS = 24;
+const MAX_RETRIES = 3;
+
+// Persistent in-memory frame cache across page navigations
+const globalFrameCache = new Array(FRAME_COUNT);
 
 function getFramePath(frameNumber) {
   const frame = String(frameNumber).padStart(4, "0");
   return `/frames/${frame}.jpg`;
+}
+
+// Build a progressive load order (0, last frame, then stride 8 -> 4 -> 2 -> 1)
+// so every stage of the building construction is prioritized and 100% filled
+function buildProgressiveQueue(total) {
+  const seen = new Uint8Array(total);
+  const queue = [];
+
+  const push = (idx) => {
+    if (idx >= 0 && idx < total && !seen[idx]) {
+      seen[idx] = 1;
+      queue.push(idx);
+    }
+  };
+
+  push(0);
+  push(total - 1);
+
+  for (const stride of [8, 4, 2, 1]) {
+    for (let i = 0; i < total; i += stride) {
+      push(i);
+    }
+  }
+
+  return queue;
 }
 
 export default function HeroCanvas() {
@@ -42,11 +72,19 @@ export default function HeroCanvas() {
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) return;
 
+    let isCancelled = false;
     let gsapContext;
     let loadedFrames = 0;
     let resizeTimer;
     let hasStartedAnimation = false;
     let failsafeTimer;
+
+    // Keep scroll at top while loader is active so building always starts cleanly from frame 0
+    window.scrollTo(0, 0);
+    if (window.lenis) {
+      window.lenis.scrollTo(0, { immediate: true });
+      window.lenis.stop();
+    }
 
     const setCanvasSize = () => {
       // On mobile, scale pixel ratio for buttery 60fps performance without melting mobile VRAM
@@ -112,10 +150,10 @@ export default function HeroCanvas() {
     };
 
     const startTime = Date.now();
-    const MIN_LOADER_TIME = 1500; // 1.5s minimum so every visitor enjoys the luxury branding & progress animation
+    const MIN_LOADER_TIME = 1200; // Minimum branding duration when frames are already cached
 
     const startScrollAnimation = () => {
-      if (hasStartedAnimation) return;
+      if (hasStartedAnimation || isCancelled) return;
       hasStartedAnimation = true;
       clearTimeout(failsafeTimer);
 
@@ -123,9 +161,19 @@ export default function HeroCanvas() {
       const delay = Math.max(0, MIN_LOADER_TIME - elapsed);
 
       setTimeout(() => {
+        if (isCancelled) return;
         setLoadingProgress(100);
         setIsLoaded(true);
-        drawFrame(0);
+
+        if (window.lenis) {
+          window.lenis.start();
+        }
+
+        const currentTargetFrame = Math.min(
+          FRAME_COUNT - 1,
+          Math.max(0, Math.round(frameRef.current.current))
+        );
+        drawFrame(currentTargetFrame);
 
         window.dispatchEvent(new Event("sbd_loaded"));
         document.body.classList.add("sbd-ready");
@@ -156,82 +204,134 @@ export default function HeroCanvas() {
 
         ScrollTrigger.refresh();
         // Second refresh ensures dynamic layout recalculation
-        setTimeout(() => ScrollTrigger.refresh(), 200);
+        setTimeout(() => {
+          if (!isCancelled) {
+            ScrollTrigger.refresh();
+            drawFrame(
+              Math.min(
+                FRAME_COUNT - 1,
+                Math.max(0, Math.round(frameRef.current.current))
+              )
+            );
+          }
+        }, 200);
       }, delay);
     };
 
     setCanvasSize();
 
-    // Helper to load an individual frame
-    const loadSingleFrame = (index) => {
-      if (imagesRef.current[index]) return;
-      const image = new window.Image();
-      let handled = false;
+    imagesRef.current = new Array(FRAME_COUNT);
+    const loadQueue = buildProgressiveQueue(FRAME_COUNT);
+    let queueCursor = 0;
 
-      const handleLoad = () => {
-        if (handled) return;
+    // Load a single frame with automatic retry on transient failure
+    const loadSingleFrame = (index, onDone) => {
+      if (isCancelled) return;
+
+      // Reuse already-loaded frame from in-memory cache if available
+      const cached = globalFrameCache[index];
+      if (cached && cached.complete && cached.naturalWidth > 0) {
+        imagesRef.current[index] = cached;
+        loadedFrames += 1;
+        if (index === 0 && !hasStartedAnimation) {
+          drawFrame(0);
+        }
+        const progress = Math.min(
+          100,
+          Math.floor((loadedFrames / READY_FRAME_THRESHOLD) * 100)
+        );
+        setLoadingProgress(progress);
+        if (loadedFrames >= READY_FRAME_THRESHOLD && !hasStartedAnimation) {
+          startScrollAnimation();
+        }
+        onDone();
+        return;
+      }
+
+      const image = new window.Image();
+      image.decoding = "async";
+      let handled = false;
+      let retries = 0;
+
+      const finalizeFrame = (success) => {
+        if (handled || isCancelled) return;
         handled = true;
         loadedFrames += 1;
 
+        if (success) {
+          globalFrameCache[index] = image;
+          imagesRef.current[index] = image;
+        }
+
         if (index === 0 && !hasStartedAnimation) {
           drawFrame(0);
+        } else if (hasStartedAnimation) {
+          const activeFrame = Math.min(
+            FRAME_COUNT - 1,
+            Math.max(0, Math.round(frameRef.current.current))
+          );
+          if (Math.abs(activeFrame - index) <= 8) {
+            drawFrame(activeFrame);
+          }
         }
 
         const progress = Math.min(
           100,
-          Math.round((loadedFrames / READY_FRAME_THRESHOLD) * 100)
+          Math.floor((loadedFrames / READY_FRAME_THRESHOLD) * 100)
         );
         setLoadingProgress(progress);
 
         if (loadedFrames >= READY_FRAME_THRESHOLD && !hasStartedAnimation) {
           startScrollAnimation();
         }
+
+        onDone();
       };
 
-      image.onload = handleLoad;
-      image.onerror = handleLoad;
+      image.onload = () => {
+        finalizeFrame(true);
+      };
+
+      image.onerror = () => {
+        if (isCancelled) return;
+        if (retries < MAX_RETRIES) {
+          retries += 1;
+          setTimeout(() => {
+            if (!isCancelled) {
+              image.src = `${getFramePath(index + 1)}?r=${retries}`;
+            }
+          }, 150 * retries);
+        } else {
+          finalizeFrame(false);
+        }
+      };
+
+      imagesRef.current[index] = image;
       image.src = getFramePath(index + 1);
 
       if (image.complete && image.naturalWidth !== 0) {
-        handleLoad();
+        finalizeFrame(true);
       }
-
-      imagesRef.current[index] = image;
     };
 
-    // 1. Immediate priority burst load for initial interaction threshold (1-25)
-    imagesRef.current = new Array(FRAME_COUNT);
-    for (let i = 0; i < READY_FRAME_THRESHOLD; i++) {
-      loadSingleFrame(i);
+    // High-throughput concurrent worker pool (no artificial setTimeout gaps)
+    const pumpNext = () => {
+      if (isCancelled || queueCursor >= loadQueue.length) return;
+      const nextIndex = loadQueue[queueCursor++];
+      loadSingleFrame(nextIndex, pumpNext);
+    };
+
+    const initialWorkers = Math.min(CONCURRENT_LOADS, loadQueue.length);
+    for (let w = 0; w < initialWorkers; w++) {
+      pumpNext();
     }
 
-    // 2. Stream remaining frames in gentle, non-blocking background batches
-    let remainingStartIndex = READY_FRAME_THRESHOLD;
-    let batchTimer;
-    const CHUNK_SIZE = 15;
-
-    const streamNextBatch = () => {
-      if (remainingStartIndex >= FRAME_COUNT) return;
-      const end = Math.min(remainingStartIndex + CHUNK_SIZE, FRAME_COUNT);
-      for (let i = remainingStartIndex; i < end; i++) {
-        loadSingleFrame(i);
-      }
-      remainingStartIndex = end;
-      if (remainingStartIndex < FRAME_COUNT) {
-        batchTimer = setTimeout(streamNextBatch, 200);
-      }
-    };
-
-    // Begin background stream after brief idle delay
-    batchTimer = setTimeout(streamNextBatch, 350);
-
-    // Failsafe timer (maximum 2.2s on any network)
-    // Guarantees user is NEVER stuck on loading screen!
+    // Generous failsafe timer (25s) only for extreme/offline networks so loader waits for all 241 building frames
     failsafeTimer = setTimeout(() => {
       if (!hasStartedAnimation) {
         startScrollAnimation();
       }
-    }, 2200);
+    }, 25000);
 
     // Mobile address-bar resize stabilizer (ignores vertical-only address bar collapse)
     let lastWidth = window.innerWidth;
@@ -250,9 +350,12 @@ export default function HeroCanvas() {
     window.addEventListener("resize", handleResize);
 
     return () => {
+      isCancelled = true;
       clearTimeout(resizeTimer);
       clearTimeout(failsafeTimer);
-      clearTimeout(batchTimer);
+      if (window.lenis) {
+        window.lenis.start();
+      }
       window.removeEventListener("resize", handleResize);
       if (gsapContext) gsapContext.revert();
     };

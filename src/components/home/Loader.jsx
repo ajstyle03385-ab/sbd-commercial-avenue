@@ -20,14 +20,16 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
     onFinishRef.current = onFinish;
   }, [onFinish]);
 
-  // Smooth numeric counter
+  // Smooth numeric counter synced with actual frame loading
   useEffect(() => {
     let raf;
+    const target = isComplete ? 100 : progress;
     const tick = () => {
       setDisplayProgress((prev) => {
-        if (prev < progress) {
-          const step = Math.max(1, Math.ceil((progress - prev) * 0.2));
-          return Math.min(prev + step, progress);
+        if (prev < target) {
+          const rate = isComplete ? 0.35 : 0.25;
+          const step = Math.max(1, Math.ceil((target - prev) * rate));
+          return Math.min(prev + step, target);
         }
         return prev;
       });
@@ -35,7 +37,7 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [progress]);
+  }, [progress, isComplete]);
 
   // Gentle breathing float on the logo
   useEffect(() => {
@@ -55,9 +57,9 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
     return () => ctx.revert();
   }, []);
 
-  // Simple & Elegant Silky Dissolve Exit
+  // Simple & Elegant Silky Dissolve Exit (only after 100% of building frames and counter finish)
   useEffect(() => {
-    if (!isComplete) return;
+    if (!isComplete || displayProgress < 100) return;
 
     const overlay = overlayRef.current;
     const container = logoContainerRef.current;
@@ -92,7 +94,7 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
     }, overlay);
 
     return () => ctx.revert();
-  }, [isComplete]);
+  }, [isComplete, displayProgress]);
 
   return (
     <div
