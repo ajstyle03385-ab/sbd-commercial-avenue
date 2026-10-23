@@ -59,6 +59,8 @@ export default function AdminDashboard() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
+  const [isClearingCache, setIsClearingCache] = useState(false);
+  const [lastCacheCleared, setLastCacheCleared] = useState(null);
 
   // New Lead Form State
   const [newLead, setNewLead] = useState({
@@ -199,6 +201,59 @@ export default function AdminDashboard() {
     setIsAuthenticated(false);
     setCurrentUser(null);
     localStorage.removeItem("sbd_admin_auth");
+  };
+
+  // Clear Server & Browser Cache handler
+  const handleClearCache = async () => {
+    if (isClearingCache) return;
+    setIsClearingCache(true);
+
+    try {
+      // 1. Purge Next.js server-side route & data caches
+      const res = await fetch("/api/admin/cache", {
+        method: "POST",
+        cache: "no-store",
+      });
+
+      // 2. Purge Browser Cache Storage API (if supported)
+      if (typeof window !== "undefined" && "caches" in window) {
+        const cacheNames = await window.caches.keys();
+        await Promise.all(cacheNames.map((name) => window.caches.delete(name)));
+      }
+
+      // 3. Clear sessionStorage and non-auth localStorage entries
+      if (typeof window !== "undefined") {
+        try {
+          window.sessionStorage.clear();
+          const savedAuth = window.localStorage.getItem("sbd_admin_auth");
+          window.localStorage.clear();
+          if (savedAuth) {
+            window.localStorage.setItem("sbd_admin_auth", savedAuth);
+          }
+        } catch (storageErr) {
+          console.warn("Storage clear warning:", storageErr);
+        }
+      }
+
+      // 4. Refresh live admin data
+      if (currentUser?.role !== "blog_editor") {
+        await Promise.all([fetchInquiries(true), fetchDownloads()]);
+      }
+
+      const now = new Date();
+      setLastCacheCleared(now);
+
+      if (res.ok) {
+        showToast("All server & browser caches cleared successfully!");
+      } else {
+        showToast("Browser cache cleared, but server cache returned a warning", "error");
+      }
+    } catch (error) {
+      console.error("Error clearing cache:", error);
+      showToast("Error while clearing cache", "error");
+    } finally {
+      setIsClearingCache(false);
+    }
   };
 
   // Update lead status
@@ -633,6 +688,17 @@ export default function AdminDashboard() {
               </span>
               <span>Database Active</span>
             </div>
+
+            {/* Clear Cache Button */}
+            <button
+              onClick={handleClearCache}
+              disabled={isClearingCache}
+              title="Purge server route cache, CMS cache, and browser storage cache"
+              className="flex items-center gap-1.5 rounded-lg border border-[#d5b45f]/40 bg-[#d5b45f]/15 hover:bg-[#d5b45f]/25 px-3 py-1.5 text-xs font-medium text-[#d5b45f] transition cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isClearingCache ? "animate-spin" : ""}`} />
+              <span>{isClearingCache ? "Clearing..." : "Clear Cache"}</span>
+            </button>
 
             {/* Visit Website Link */}
             <Link
@@ -1261,6 +1327,36 @@ export default function AdminDashboard() {
                   • <strong>Blog Editor Isolation:</strong> Users with role <code>blog_editor</code>{" "}
                   cannot query or view customer leads.
                 </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-[#101217] p-6 md:col-span-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                    <RefreshCw className={`h-5 w-5 text-[#d5b45f] ${isClearingCache ? "animate-spin" : ""}`} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-white">System & Cache Management</h3>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Purge server-side Next.js page/route cache, blog CMS cache, and browser storage cache so visitors immediately see the latest updates.
+                    </p>
+                    {lastCacheCleared && (
+                      <p className="text-[11px] text-emerald-400 mt-1.5">
+                        ✓ Last cleared at {lastCacheCleared.toLocaleTimeString("en-PK")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleClearCache}
+                  disabled={isClearingCache}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#d5b45f] to-[#b89542] hover:from-[#e2c374] hover:to-[#c8a44d] px-5 py-2.5 text-xs font-semibold text-black shadow-lg shadow-[#d5b45f]/20 transition cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isClearingCache ? "animate-spin" : ""}`} />
+                  <span>{isClearingCache ? "Clearing All Caches..." : "Clear All Cache Now"}</span>
+                </button>
               </div>
             </div>
           </div>
