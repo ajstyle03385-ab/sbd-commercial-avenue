@@ -49,7 +49,7 @@ const floorPlans = {
     furnishedPrice: "26,220,500 PKR",
     downPaymentUnfurnished: "6,292,920 PKR (30%)",
     downPaymentFurnished: "7,866,150 PKR (30%)",
-    possessionPayment: "70% on the Spot at Possession Handover",
+    possessionPayment: "70% at Possession",
     specs: [
       { label: "Master Bedroom", val: "13'-0\" × 12'-0\"" },
       { label: "Executive Bath", val: "6'-0\" × 12'-0\"" },
@@ -73,7 +73,7 @@ const floorPlans = {
     furnishedPrice: "43,954,000 PKR",
     downPaymentUnfurnished: "10,548,960 PKR (30%)",
     downPaymentFurnished: "13,186,200 PKR (30%)",
-    possessionPayment: "70% on the Spot at Possession Handover",
+    possessionPayment: "70% at Possession",
     specs: [
       { label: "Master Bed Suite", val: "19'-0\" × 16'-6\"" },
       { label: "Master Luxury Bath", val: "19'-0\" × 6'-3\"" },
@@ -308,23 +308,23 @@ export default function ApartmentDetailsPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 <div className="rounded-2xl border border-black/8 bg-[#faf9f6] p-3.5 text-center shadow-xs">
                   <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-semibold block`}>
-                    Booking Start From
+                    Down Payment
                   </span>
                   <span className={`${headingFont.className} text-xl font-bold text-[#8c6d1f] mt-0.5 block`}>
-                    30%
+                    Just 30%
                   </span>
                 </div>
                 <div className="rounded-2xl border border-black/8 bg-[#faf9f6] p-3.5 text-center shadow-xs">
                   <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-semibold block`}>
-                    Possession
+                    At Possession
                   </span>
                   <span className={`${headingFont.className} text-xl font-bold text-[#151518] mt-0.5 block`}>
-                    70% on the Spot
+                    70% Balance
                   </span>
                 </div>
                 <div className="rounded-2xl border border-black/8 bg-[#faf9f6] p-3.5 text-center shadow-xs">
                   <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-semibold block`}>
-                    Unfurnished
+                    Apartment
                   </span>
                   <span className={`${headingFont.className} text-xl font-bold text-[#151518] mt-0.5 block`}>
                     20,000 <span className="text-xs font-normal">/SQFT</span>
@@ -347,6 +347,16 @@ export default function ApartmentDetailsPage() {
                   className={`${textFont.className} rounded-xl bg-gradient-to-r from-[#b89542] to-[#9e7c2e] px-7 py-3.5 text-xs font-semibold uppercase tracking-wider text-white shadow-[0_4px_20px_rgba(184,149,66,0.25)] hover:brightness-110 hover:scale-[1.02] transition duration-200 cursor-pointer`}
                 >
                   Explore 3D Floor Plans
+                </a>
+                <a
+                  href="/SBD Commercial Avenue Payment Plan.pdf"
+                  download="SBD Commercial Avenue Payment Plan.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${textFont.className} inline-flex items-center gap-2 rounded-xl border border-[#b89542]/50 bg-[#fdfcf9] hover:bg-[#b89542]/10 px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#8c6d1f] transition duration-200 cursor-pointer`}
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Payment Plan (PDF)</span>
                 </a>
                 <a
                   href="#book-a-call"
@@ -504,27 +514,44 @@ export default function ApartmentDetailsPage() {
 
                 {/* Financial Summary Box */}
                 <div className="rounded-2xl border border-[#b89542]/40 bg-[#fdfcf9] p-5 space-y-3 shadow-xs">
-                  <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-[#8c6d1f] font-semibold block`}>
-                    Official Nawaz Group Pricing
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className={`${textFont.className} text-[10px] uppercase tracking-wider text-[#8c6d1f] font-semibold block`}>
+                      Official Nawaz Group Pricing
+                    </span>
+                    <a
+                      href="/SBD Commercial Avenue Payment Plan.pdf"
+                      download="SBD Commercial Avenue Payment Plan.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${textFont.className} inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold text-[#8c6d1f] hover:underline`}
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>Download PDF</span>
+                    </a>
+                  </div>
                   
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#55555e]">Standard Unfurnished:</span>
+                    <span className="text-[#55555e]">Apartment (20,000 Per Sqft):</span>
                     <span className="text-[#151518] font-bold text-sm">{activePlan.unfurnishedPrice}</span>
                   </div>
 
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#55555e]">Turnkey Furnished:</span>
+                    <span className="text-[#55555e]">Apartment Furnished (25,000 Per Sqft):</span>
                     <span className="text-[#8c6d1f] font-bold text-sm">{activePlan.furnishedPrice}</span>
                   </div>
 
                   <div className="pt-2 border-t border-black/8 flex items-center justify-between text-xs">
-                    <span className="text-[#8c6d1f] font-semibold">Booking Start From (30%):</span>
+                    <span className="text-[#8c6d1f] font-semibold">Down Payment (30% - Standard):</span>
                     <span className="text-[#151518] font-bold">{activePlan.downPaymentUnfurnished}</span>
                   </div>
 
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#8c6d1f] font-semibold">Down Payment (30% - Furnished):</span>
+                    <span className="text-[#8c6d1f] font-bold">{activePlan.downPaymentFurnished}</span>
+                  </div>
+
                   <div className={`${textFont.className} text-[11px] text-[#55555e]`}>
-                    Remaining <strong>70% payable on the spot at possession handover</strong>.
+                    Pay the remaining <strong>70% at Possession</strong> &bull; <strong>10% Extra Charges</strong> applicable on Corner Units.
                   </div>
                 </div>
 

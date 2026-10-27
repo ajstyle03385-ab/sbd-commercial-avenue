@@ -69,10 +69,10 @@ const floorData = [
     description:
       "A premier double-height commercial asset uniting high-visibility Ground Floor retail frontage with an integrated upper Mezzanine floor connected via internal private stairs. Engineered for flagship brands, high-end retail outlets, and financial institutions.",
     specs: [
-      { label: "Asset Type", value: "Flagship Showrooms" },
-      { label: "Booking", value: "30% Start From" },
-      { label: "Possession", value: "70% on the Spot" },
-      { label: "Corner Units", value: "+10% Surcharge" },
+      { label: "Official Rate", value: "80,000 PKR / sqft" },
+      { label: "Down Payment", value: "Just 30%" },
+      { label: "At Possession", value: "70% Balance" },
+      { label: "Corner Units", value: "+10% Extra Charges" },
     ],
     features: [
       "Integrated single commercial asset: Ground floor showroom + Private internal mezzanine",
@@ -96,14 +96,14 @@ const floorData = [
     specs: [
       { label: "Standard Rate", value: "20,000 PKR / sqft" },
       { label: "Furnished Rate", value: "25,000 PKR / sqft" },
-      { label: "Booking", value: "30% Start From" },
-      { label: "Possession", value: "70% on the Spot" },
+      { label: "Down Payment", value: "Just 30%" },
+      { label: "At Possession", value: "70% Balance" },
     ],
     features: [
       "Spacious layouts: 1,048 sq.ft (1-Bed Standard) and 1,758 sq.ft (2-Bed Grand Suite)",
       "Dedicated 4-foot panoramic balconies & interior green light-wells",
       "Four high-speed elevators serving exclusively residential floors",
-      "No extra corner surcharge on apartments (Standard Flat Rate)",
+      "Book with just 30% Down Payment & 70% at Possession (10% extra charges on Corner Units)",
     ],
     image: "/images/luxury-executive-apartment.jpg",
   },
