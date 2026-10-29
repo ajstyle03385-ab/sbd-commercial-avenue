@@ -1,21 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+import { headingFont, textFont } from "@/lib/fonts";
 
 export default function Footer() {
   const footerRef = useRef(null);
@@ -35,13 +24,13 @@ export default function Footer() {
           {
             opacity: 1,
             y: 0,
-            duration: 1,
-            stagger: 0.12,
+            duration: 0.9,
+            stagger: 0.1,
             ease: "power2.out",
             scrollTrigger: {
               trigger: footer,
               start: "top 90%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -54,7 +43,7 @@ export default function Footer() {
   const scrollToTop = (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (typeof window !== "undefined" && window.lenis) {
-      window.lenis.scrollTo(0, { duration: 1.2 });
+      window.lenis.scrollTo(0, { duration: 1.1 });
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -70,7 +59,7 @@ export default function Footer() {
     const element = document.getElementById(targetId);
     if (element) {
       if (typeof window !== "undefined" && window.lenis) {
-        window.lenis.scrollTo(element, { offset: -70, duration: 1.2 });
+        window.lenis.scrollTo(element, { offset: -70, duration: 1.1 });
       } else {
         element.scrollIntoView({ behavior: "smooth" });
       }
@@ -80,10 +69,10 @@ export default function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-30 w-full border-t border-black/10 bg-[#ffffff] text-[#1a1a1a] overflow-hidden"
+      className="cv-auto-section relative z-30 w-full border-t border-black/10 bg-[#ffffff] text-[#1a1a1a] overflow-hidden"
     >
-      {/* Subtle Ambient Gold Glow */}
-      <div className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 h-40 w-[600px] rounded-full bg-[#d5b45f]/[0.08] blur-[100px]" />
+      {/* Subtle Ambient Gold Glow (zero blur filter cost) */}
+      <div className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 h-48 w-[600px] rounded-full ambient-gold-glow-soft" />
 
       {/* Upper Footer */}
       <div className="mx-auto max-w-[1380px] px-4 sm:px-8 lg:px-14 py-12 sm:py-18">
@@ -101,15 +90,15 @@ export default function Footer() {
                 alt="SBD Commercial Avenue Logo"
                 width={500}
                 height={220}
-                className="h-24 sm:h-36 lg:h-44 w-auto object-contain drop-shadow-[0_12px_30px_rgba(184,149,66,0.18)] transition-transform duration-300 group-hover:scale-105"
-                priority
+                sizes="(max-width: 640px) 220px, 320px"
+                className="h-24 sm:h-36 lg:h-44 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
               />
             </a>
             <p className={`${textFont.className} text-xs sm:text-sm text-[#55555e] leading-relaxed max-w-sm font-normal`}>
               SBD Commercial Avenue &mdash; A signature landmark development by <span className="text-[#151518] font-semibold">Nawaz Group of Companies</span>. Creating South Punjab&apos;s most prestigious business, corporate and luxury retail destination.
             </p>
             <div className="flex items-center gap-3 text-xs text-[#8c6d1f]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542] animate-ping" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542]" />
               <span className={`${textFont.className} tracking-wider uppercase text-[11px] font-semibold`}>
                 Southern Business District • Multan
               </span>

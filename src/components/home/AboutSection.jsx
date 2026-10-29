@@ -2,20 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import FoldText from "@/components/common/FoldText";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+import { headingFont, textFont } from "@/lib/fonts";
 
 export default function AboutSection() {
   const sectionRef = useRef(null);
@@ -30,7 +20,6 @@ export default function AboutSection() {
     if (!section) return;
 
     const ctx = gsap.context(() => {
-
       // 2. Gold divider accent line draw animation
       if (dividerLineRef.current) {
         gsap.fromTo(
@@ -44,7 +33,7 @@ export default function AboutSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -62,13 +51,13 @@ export default function AboutSection() {
           {
             opacity: 1,
             y: 0,
-            duration: 1.1,
-            stagger: 0.14,
+            duration: 1.0,
+            stagger: 0.12,
             ease: "power2.out",
             scrollTrigger: {
               trigger: section,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -87,17 +76,16 @@ export default function AboutSection() {
             opacity: 1,
             scale: 1,
             x: 0,
-            duration: 1.3,
+            duration: 1.2,
             ease: "power3.out",
             scrollTrigger: {
               trigger: section,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
       }
-
     }, section);
 
     return () => ctx.revert();
@@ -109,9 +97,9 @@ export default function AboutSection() {
       id="about"
       className="relative z-20 w-full bg-[#fbfaf7] px-4 sm:px-12 lg:px-20 py-10 sm:py-16 lg:py-20 text-[#151518] flex items-center justify-center overflow-hidden border-t border-black/5"
     >
-      {/* Soft Ambient Glows */}
-      <div className="pointer-events-none absolute right-10 top-1/3 h-[450px] w-[450px] rounded-full bg-[#d5b45f]/[0.08] blur-[120px]" />
-      <div className="pointer-events-none absolute left-0 bottom-10 h-[380px] w-[380px] rounded-full bg-[#d5b45f]/[0.06] blur-[120px]" />
+      {/* Soft Ambient Glows (zero blur filter cost) */}
+      <div className="pointer-events-none absolute right-10 top-1/3 h-[450px] w-[450px] rounded-full ambient-gold-glow-soft" />
+      <div className="pointer-events-none absolute left-0 bottom-10 h-[380px] w-[380px] rounded-full ambient-gold-glow-soft" />
 
       <div className="relative mx-auto max-w-[1440px] w-full">
         <div className="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-12 lg:gap-16">
@@ -121,7 +109,7 @@ export default function AboutSection() {
             
             {/* Eyebrow Label */}
             <div className="animate-text-item flex items-center gap-3 mb-3">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542] animate-ping" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542]" />
               <p
                 className={`${textFont.className} text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.4em] text-[#b89542]`}
               >
@@ -129,39 +117,18 @@ export default function AboutSection() {
               </p>
             </div>
 
-            {/* FoldText 3D Unfolding Heading (Dark Crisp Typography) */}
+            {/* FoldText Heading (Single Responsive Instance) */}
             <div className="mb-4">
-              <div className="hidden sm:block">
-                <FoldText
-                  text="A Legacy Built to Last"
-                  splitBy="char"
-                  hinge="top"
-                  trigger="scroll"
-                  duration={0.7}
-                  stagger={0.035}
-                  ease="power3.out"
-                  perspective={750}
-                  creaseShading={0.4}
-                  fontSize="clamp(2.4rem, 4vw, 3.8rem)"
-                  fontWeight={600}
-                  color="#151518"
-                  className={headingFont.className}
-                />
-              </div>
-              <div className="block sm:hidden">
-                <FoldText
-                  text="A Legacy Built to Last"
-                  splitBy="char"
-                  hinge="top"
-                  trigger="scroll"
-                  duration={0.65}
-                  stagger={0.03}
-                  fontSize="2.2rem"
-                  fontWeight={600}
-                  color="#151518"
-                  className={headingFont.className}
-                />
-              </div>
+              <FoldText
+                text="A Legacy Built to Last"
+                duration={0.7}
+                stagger={0.035}
+                ease="power3.out"
+                fontSize="clamp(2.2rem, 4vw, 3.8rem)"
+                fontWeight={600}
+                color="#151518"
+                className={headingFont.className}
+              />
 
               <p
                 className={`${textFont.className} animate-text-item mt-2 text-[11px] sm:text-xs uppercase tracking-[0.25em] text-black/50 font-medium`}
@@ -173,7 +140,7 @@ export default function AboutSection() {
             {/* Gold Divider Accent Line */}
             <div
               ref={dividerLineRef}
-              className="h-[2px] w-20 bg-gradient-to-r from-[#b89542] to-transparent mb-6 will-change-transform"
+              className="h-[2px] w-20 bg-gradient-to-r from-[#b89542] to-transparent mb-6"
             />
 
             {/* Narrative Paragraph 1 */}
@@ -225,10 +192,10 @@ export default function AboutSection() {
             >
               {/* Soft Ambient Golden Aura behind the logo */}
               <div
-                className="pointer-events-none absolute h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,_rgba(213,180,95,0.2)_0%,_transparent_70%)] blur-[80px]"
+                className="pointer-events-none absolute h-[340px] w-[340px] rounded-full ambient-gold-glow"
               />
 
-              {/* Free-Floating 500px SBD Logo (Dark Text on White) */}
+              {/* Free-Floating 500px SBD Logo (Dark Text on White, lazy loaded below the fold) */}
               <div
                 className="relative z-10 flex items-center justify-center"
               >
@@ -237,8 +204,8 @@ export default function AboutSection() {
                   alt="SBD Commercial Avenue Logo"
                   width={500}
                   height={220}
-                  className="w-[260px] xs:w-[320px] sm:w-[460px] lg:w-[500px] max-w-full h-auto object-contain drop-shadow-[0_20px_40px_rgba(213,180,95,0.2)] transition-transform duration-500 hover:scale-105"
-                  priority
+                  sizes="(max-width: 640px) 320px, (max-width: 1024px) 460px, 500px"
+                  className="w-[260px] xs:w-[320px] sm:w-[460px] lg:w-[500px] max-w-full h-auto object-contain transition-transform duration-500 hover:scale-105"
                 />
               </div>
 

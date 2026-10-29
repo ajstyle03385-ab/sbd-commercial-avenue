@@ -3,13 +3,12 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
+import { headingFont, textFont } from "@/lib/fonts";
 import {
   ArrowLeft,
   Phone,
   MessageCircle,
   Download,
-  Calendar,
   Sparkles,
   Maximize2,
   CheckCircle2,
@@ -18,24 +17,11 @@ import {
   X,
   Layers,
   Bed,
-  Bath,
   Wind,
   Sun,
   ShieldCheck,
   Clock,
-  ArrowUpRight,
-  ChevronRight,
 } from "lucide-react";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
 
 // Floor plan specs
 const floorPlans = {
@@ -279,9 +265,9 @@ export default function ApartmentDetailsPage() {
       {/* 1. HERO SECTION (White Theme Luxury Aesthetic) */}
       {/* -------------------------------------------------------------------- */}
       <section className="relative overflow-hidden bg-white pt-12 sm:pt-18 pb-16 sm:pb-22 border-b border-black/8">
-        {/* Soft Ambient Gold Glow */}
-        <div className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 h-56 w-[700px] rounded-full bg-[#d5b45f]/[0.08] blur-[140px]" />
-        <div className="pointer-events-none absolute -bottom-24 right-10 h-60 w-60 rounded-full bg-[#b89542]/[0.06] blur-[120px]" />
+        {/* Soft Ambient Gold Glow (zero blur filter cost) */}
+        <div className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 h-56 w-[700px] rounded-full ambient-gold-glow-soft" />
+        <div className="pointer-events-none absolute -bottom-24 right-10 h-60 w-60 rounded-full ambient-gold-glow-soft" />
 
         <div className="mx-auto max-w-7xl px-5 sm:px-8 relative">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
@@ -374,6 +360,7 @@ export default function ApartmentDetailsPage() {
                   src="/apartment-webp/building-dusk-perspective.webp"
                   alt="SBD Commercial Avenue Building Sunset Render"
                   fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
                   priority
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -403,7 +390,7 @@ export default function ApartmentDetailsPage() {
       {/* -------------------------------------------------------------------- */}
       {/* 2. INTERACTIVE 3D FLOOR PLANS (1-Bed & 2-Bed) */}
       {/* -------------------------------------------------------------------- */}
-      <section id="floor-plans" className="py-16 sm:py-24 border-b border-black/8 bg-[#fbfaf7]">
+      <section id="floor-plans" className="cv-auto-section py-16 sm:py-24 border-b border-black/8 bg-[#fbfaf7]">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           
           {/* Header */}
@@ -460,8 +447,8 @@ export default function ApartmentDetailsPage() {
                     src={activePlan.image}
                     alt={activePlan.title}
                     fill
+                    sizes="(max-width: 1024px) 100vw, 58vw"
                     className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.02]"
-                    priority
                   />
                   
                   {/* Zoom Overlay Button */}
@@ -588,7 +575,7 @@ export default function ApartmentDetailsPage() {
       {/* -------------------------------------------------------------------- */}
       {/* 3. INTERIOR & EXTERIOR RENDERS GALLERY */}
       {/* -------------------------------------------------------------------- */}
-      <section className="py-16 sm:py-24 border-b border-black/8 bg-white">
+      <section className="cv-auto-section py-16 sm:py-24 border-b border-black/8 bg-white">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           
           {/* Header */}
@@ -674,7 +661,7 @@ export default function ApartmentDetailsPage() {
       {/* -------------------------------------------------------------------- */}
       {/* 4. KEY HIGHLIGHTS & AMENITIES */}
       {/* -------------------------------------------------------------------- */}
-      <section className="py-16 sm:py-20 border-b border-black/8 bg-[#fbfaf7]">
+      <section className="cv-auto-section py-16 sm:py-20 border-b border-black/8 bg-[#fbfaf7]">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="text-center max-w-xl mx-auto mb-12">
             <h3 className={`${headingFont.className} text-3xl font-medium text-[#151518]`}>
@@ -764,8 +751,8 @@ export default function ApartmentDetailsPage() {
       {/* -------------------------------------------------------------------- */}
       {/* 5. "BOOK A CONSULTATION CALL" RESERVATION FORM (White Card) */}
       {/* -------------------------------------------------------------------- */}
-      <section id="book-a-call" className="py-16 sm:py-24 relative overflow-hidden bg-white">
-        <div className="pointer-events-none absolute left-1/2 -top-20 -translate-x-1/2 h-56 w-[600px] rounded-full bg-[#d5b45f]/[0.08] blur-[120px]" />
+      <section id="book-a-call" className="cv-auto-section py-16 sm:py-24 relative overflow-hidden bg-white">
+        <div className="pointer-events-none absolute left-1/2 -top-20 -translate-x-1/2 h-56 w-[600px] rounded-full ambient-gold-glow-soft" />
 
         <div className="mx-auto max-w-3xl px-5 sm:px-8 relative">
           <div className="rounded-3xl border border-black/10 bg-[#faf9f6] p-8 sm:p-12 shadow-[0_15px_50px_rgba(0,0,0,0.06)]">

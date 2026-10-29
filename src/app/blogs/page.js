@@ -44,7 +44,7 @@ export default async function BlogsPage() {
       {/* Hero Header Strip */}
       <section className="relative pt-36 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
         {/* Ambient Glows */}
-        <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-[#d5b45f]/[0.08] rounded-full blur-[140px]" />
+        <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full ambient-gold-glow-soft" />
         
         <div className="mx-auto max-w-7xl relative z-10 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#d5b45f]/40 bg-[#d5b45f]/10 px-4 py-1.5 text-xs font-semibold text-[#d5b45f] uppercase tracking-wider mb-6">
@@ -161,6 +161,7 @@ export default async function BlogsPage() {
                       <img
                         src={featuredBlog.coverImage}
                         alt={featuredBlog.title}
+                        fetchPriority="high"
                         className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                       />
                     </Link>
@@ -196,7 +197,7 @@ export default async function BlogsPage() {
                     return (
                       <article
                         key={blog._id}
-                        className="group flex flex-col rounded-3xl border border-white/10 bg-[#0e1017] overflow-hidden hover:border-[#d5b45f]/40 transition duration-300 shadow-xl"
+                        className="cv-auto-card group flex flex-col rounded-3xl border border-white/10 bg-[#0e1017] overflow-hidden hover:border-[#d5b45f]/40 transition duration-300 shadow-xl"
                       >
                         {/* Cover Image */}
                         <Link
@@ -207,6 +208,8 @@ export default async function BlogsPage() {
                           <img
                             src={blog.coverImage}
                             alt={blog.title}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                           />
                           <span className="absolute top-3 left-3 rounded-full bg-black/70 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#d5b45f]">

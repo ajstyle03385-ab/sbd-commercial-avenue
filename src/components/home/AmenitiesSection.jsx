@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -16,16 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import FoldText from "@/components/common/FoldText";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+import { headingFont, textFont } from "@/lib/fonts";
 
 const amenities = [
   {
@@ -103,7 +93,7 @@ export default function AmenitiesSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 80%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -119,13 +109,13 @@ export default function AmenitiesSection() {
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: 0.9,
-            stagger: 0.1,
+            duration: 0.85,
+            stagger: 0.08,
             ease: "power3.out",
             scrollTrigger: {
               trigger: gridRef.current,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -141,9 +131,9 @@ export default function AmenitiesSection() {
       id="amenities"
       className="relative z-20 w-full bg-[#fbfaf7] py-10 sm:py-18 lg:py-22 px-4 sm:px-12 lg:px-20 text-[#1a1a1a] overflow-hidden border-t border-black/5"
     >
-      {/* Ambient Gold Glows */}
-      <div className="pointer-events-none absolute -left-20 top-1/4 h-[500px] w-[500px] rounded-full bg-[#d5b45f]/[0.08] blur-[150px]" />
-      <div className="pointer-events-none absolute -right-20 bottom-10 h-[500px] w-[500px] rounded-full bg-[#d5b45f]/[0.06] blur-[150px]" />
+      {/* Ambient Gold Glows (zero blur filter cost) */}
+      <div className="pointer-events-none absolute -left-20 top-1/4 h-[500px] w-[500px] rounded-full ambient-gold-glow-soft" />
+      <div className="pointer-events-none absolute -right-20 bottom-10 h-[500px] w-[500px] rounded-full ambient-gold-glow-soft" />
 
       <div className="relative mx-auto max-w-[1440px] w-full">
         {/* Section Header */}
@@ -158,13 +148,8 @@ export default function AmenitiesSection() {
           <div className="mb-2">
             <FoldText
               text="Amenities Built to a Global Standard"
-              splitBy="char"
-              hinge="top"
-              trigger="scroll"
               duration={0.65}
               stagger={0.03}
-              perspective={750}
-              creaseShading={0.5}
               fontSize="clamp(2.2rem, 3.8vw, 3.4rem)"
               fontWeight={500}
               color="#151518"

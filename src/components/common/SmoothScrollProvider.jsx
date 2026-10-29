@@ -8,16 +8,31 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 export default function SmoothScrollProvider({ children }) {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({
+      ignoreMobileResize: true,
+      autoRefreshEvents: "visibilitychange,DOMContentLoaded,load",
+    });
+
+    // On coarse-pointer (touch) devices, use 100% native compositor scrolling
+    // so non-passive touch listeners never block touch scroll responsiveness.
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    if (isCoarsePointer) {
+      gsap.ticker.lagSmoothing(0);
+      return;
+    }
 
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.1,
       orientation: "vertical",
       gestureOrientation: "vertical",
       smoothWheel: true,
       wheelMultiplier: 1.0,
       touchMultiplier: 0,
-      smoothTouch: false,
+      syncTouch: false,
     });
 
     window.lenis = lenis;

@@ -110,7 +110,7 @@ export default async function BlogPostPage({ params }) {
       {/* Top Banner & Breadcrumb */}
       <section className="relative pt-32 pb-12 px-4 sm:px-6 lg:px-8 border-b border-white/10 overflow-hidden">
         {/* Ambient Glow */}
-        <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-[#d5b45f]/[0.08] rounded-full blur-[140px]" />
+        <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] rounded-full ambient-gold-glow-soft" />
 
         <div className="mx-auto max-w-4xl relative z-10 space-y-5">
           {/* Back link */}
@@ -178,6 +178,7 @@ export default async function BlogPostPage({ params }) {
             <img
               src={blog.coverImage}
               alt={blog.coverImageAlt || blog.title}
+              fetchPriority="high"
               className="w-full h-full object-cover"
             />
           </div>
@@ -266,6 +267,8 @@ export default async function BlogPostPage({ params }) {
                     <img
                       src={rel.coverImage}
                       alt={rel.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                     />
                   </div>

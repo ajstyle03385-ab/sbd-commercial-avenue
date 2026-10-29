@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 const navigationLinks = [
@@ -15,6 +15,15 @@ const navigationLinks = [
   { name: "Contact", href: "#contact" },
 ];
 
+const SECTION_IDS = [
+  "contact",
+  "floor-plans",
+  "amenities",
+  "payment-plan",
+  "offerings",
+  "about",
+];
+
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
@@ -24,65 +33,125 @@ export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("top");
 
-  // Scroll visibility & active section tracking
+  const isVisibleRef = useRef(true);
+  const isScrolledRef = useRef(false);
+  const activeSectionRef = useRef("top");
+
+  // Scroll visibility (rAF-throttled, zero layout reads) & deferred section reconciliation on scrollend
   useEffect(() => {
     let previousScrollPosition = window.scrollY;
+    let rAFId = null;
+    let scrollEndFallbackTimer = null;
 
-    const handleScroll = () => {
+    const updateHeaderState = () => {
+      rAFId = null;
       const currentScrollPosition = window.scrollY;
 
-      // Header background effect after scrolling
-      setIsScrolled(currentScrollPosition > 40);
+      const nextScrolled = currentScrollPosition > 40;
+      if (nextScrolled !== isScrolledRef.current) {
+        isScrolledRef.current = nextScrolled;
+        setIsScrolled(nextScrolled);
+      }
 
-      // Keep header visible near page top
+      let nextVisible = isVisibleRef.current;
       if (currentScrollPosition < 80) {
-        setIsVisible(true);
+        nextVisible = true;
       } else if (
-        currentScrollPosition > previousScrollPosition &&
+        currentScrollPosition > previousScrollPosition + 4 &&
         currentScrollPosition > 140
       ) {
-        // Hide when scrolling down
-        setIsVisible(false);
-        setIsMenuOpen(false);
-      } else {
-        // Show when scrolling up
-        setIsVisible(true);
+        nextVisible = false;
+      } else if (currentScrollPosition < previousScrollPosition - 4) {
+        nextVisible = true;
+      }
+
+      if (nextVisible !== isVisibleRef.current) {
+        isVisibleRef.current = nextVisible;
+        setIsVisible(nextVisible);
+        if (!nextVisible) {
+          setIsMenuOpen(false);
+        }
+      }
+
+      if (currentScrollPosition < 400 && activeSectionRef.current !== "top") {
+        activeSectionRef.current = "top";
+        setActiveSection("top");
       }
 
       previousScrollPosition = currentScrollPosition;
+    };
 
-      // Track active section for indicator
-      const sections = [
-        "contact",
-        "floor-plans",
-        "amenities",
-        "payment-plan",
-        "offerings",
-        "about",
-      ];
-      let found = false;
-      for (const sectionId of sections) {
+    const reconcileActiveSection = () => {
+      if (window.scrollY < 400) {
+        if (activeSectionRef.current !== "top") {
+          activeSectionRef.current = "top";
+          setActiveSection("top");
+        }
+        return;
+      }
+      for (const sectionId of SECTION_IDS) {
         const el = document.getElementById(sectionId);
         if (el) {
           const rect = el.getBoundingClientRect();
-          if (rect.top <= 200) {
-            setActiveSection(sectionId);
-            found = true;
-            break;
+          if (rect.top <= 220) {
+            if (activeSectionRef.current !== sectionId) {
+              activeSectionRef.current = sectionId;
+              setActiveSection(sectionId);
+            }
+            return;
           }
         }
       }
-      if (!found && currentScrollPosition < 400) {
-        setActiveSection("top");
+    };
+
+    const supportsScrollEnd = "onscrollend" in window;
+
+    const handleScroll = () => {
+      if (rAFId === null) {
+        rAFId = requestAnimationFrame(updateHeaderState);
+      }
+      if (!supportsScrollEnd) {
+        clearTimeout(scrollEndFallbackTimer);
+        scrollEndFallbackTimer = setTimeout(() => {
+          window.dispatchEvent(new CustomEvent("scrollend"));
+        }, 100);
       }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scrollend", reconcileActiveSection, { passive: true });
+
+    // IntersectionObserver for zero-reflow active section updates during scroll
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (window.scrollY < 400) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            if (id && activeSectionRef.current !== id) {
+              activeSectionRef.current = id;
+              setActiveSection(id);
+            }
+            break;
+          }
+        }
+      },
+      { rootMargin: "-20% 0px -65% 0px", threshold: 0 }
+    );
+
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scrollend", reconcileActiveSection);
+      if (rAFId !== null) cancelAnimationFrame(rAFId);
+      clearTimeout(scrollEndFallbackTimer);
+      observer.disconnect();
     };
-  }, []);
+  }, [pathname]);
 
   // Prevent page scroll while mobile menu is open
   useEffect(() => {
@@ -122,7 +191,7 @@ export default function Header() {
       const targetId = href.replace("#", "");
       if (targetId === "top" || href === "#") {
         if (window.lenis) {
-          window.lenis.scrollTo(0, { duration: 1.2 });
+          window.lenis.scrollTo(0, { duration: 1.1 });
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -132,7 +201,7 @@ export default function Header() {
       const element = document.getElementById(targetId);
       if (element) {
         if (window.lenis) {
-          window.lenis.scrollTo(element, { offset: -70, duration: 1.2 });
+          window.lenis.scrollTo(element, { offset: -70, duration: 1.1 });
         } else {
           element.scrollIntoView({ behavior: "smooth" });
         }

@@ -3,21 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import FoldText from "@/components/common/FoldText";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+import { headingFont, textFont } from "@/lib/fonts";
 
 export default function ProjectOfferingsSection() {
   const sectionRef = useRef(null);
@@ -32,7 +22,6 @@ export default function ProjectOfferingsSection() {
     if (!section) return;
 
     const ctx = gsap.context(() => {
-
       // Header entrance
       if (headerRef.current) {
         gsap.fromTo(
@@ -46,7 +35,7 @@ export default function ProjectOfferingsSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 82%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -67,7 +56,7 @@ export default function ProjectOfferingsSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -82,7 +71,7 @@ export default function ProjectOfferingsSection() {
     const el = document.getElementById(targetId);
     if (el) {
       if (typeof window !== "undefined" && window.lenis) {
-        window.lenis.scrollTo(el, { offset: -70, duration: 1.2 });
+        window.lenis.scrollTo(el, { offset: -70, duration: 1.1 });
       } else {
         el.scrollIntoView({ behavior: "smooth" });
       }
@@ -95,9 +84,9 @@ export default function ProjectOfferingsSection() {
       id="offerings"
       className="relative z-20 w-full bg-[#fbfaf7] py-10 sm:py-18 lg:py-22 px-4 sm:px-12 lg:px-20 text-[#1a1a1a] overflow-hidden border-t border-black/5"
     >
-      {/* Ambient Gold Glows */}
-      <div className="pointer-events-none absolute -left-24 top-1/4 h-[450px] w-[450px] rounded-full bg-[#d5b45f]/[0.06] blur-[120px]" />
-      <div className="pointer-events-none absolute -right-24 bottom-10 h-[450px] w-[450px] rounded-full bg-[#d5b45f]/[0.05] blur-[120px]" />
+      {/* Ambient Gold Glows (zero blur filter cost) */}
+      <div className="pointer-events-none absolute -left-24 top-1/4 h-[450px] w-[450px] rounded-full ambient-gold-glow-soft" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-[450px] w-[450px] rounded-full ambient-gold-glow-soft" />
 
       <div className="relative mx-auto max-w-[1360px] w-full">
         {/* Section Header */}
@@ -112,13 +101,8 @@ export default function ProjectOfferingsSection() {
           <div className="mb-2">
             <FoldText
               text="Commercial & Residential Units"
-              splitBy="char"
-              hinge="top"
-              trigger="scroll"
               duration={0.65}
               stagger={0.03}
-              perspective={750}
-              creaseShading={0.4}
               fontSize="clamp(2.2rem, 3.8vw, 3.4rem)"
               fontWeight={500}
               color="#151518"
@@ -131,7 +115,7 @@ export default function ProjectOfferingsSection() {
           </p>
         </div>
 
-        {/* 2 Clean, Minimal, Aesthetic Cards with Framer Motion */}
+        {/* 2 Clean, Minimal, Aesthetic Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-stretch">
           
           {/* ================= CARD 1: Commercial Retail Shops ================= */}
@@ -148,7 +132,6 @@ export default function ProjectOfferingsSection() {
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  priority
                 />
                 
                 {/* Subtle Gradient Shadow */}
@@ -203,7 +186,6 @@ export default function ProjectOfferingsSection() {
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  priority
                 />
                 
                 {/* Subtle Gradient Shadow */}

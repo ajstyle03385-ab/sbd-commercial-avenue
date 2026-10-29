@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -16,16 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import FoldText from "@/components/common/FoldText";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+import { headingFont, textFont } from "@/lib/fonts";
 
 export default function ContactSection() {
   const sectionRef = useRef(null);
@@ -64,7 +54,7 @@ export default function ContactSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 80%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -77,13 +67,13 @@ export default function ContactSection() {
           {
             opacity: 1,
             y: 0,
-            duration: 1.1,
-            stagger: 0.2,
+            duration: 1.0,
+            stagger: 0.16,
             ease: "power3.out",
             scrollTrigger: {
               trigger: section,
               start: "top 72%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -156,10 +146,10 @@ export default function ContactSection() {
     <section
       ref={sectionRef}
       id="contact"
-      className="relative z-20 w-full bg-[#ffffff] py-10 sm:py-18 lg:py-22 px-4 sm:px-12 lg:px-20 text-[#1a1a1a] overflow-hidden border-t border-black/5"
+      className="cv-auto-section relative z-20 w-full bg-[#ffffff] py-10 sm:py-18 lg:py-22 px-4 sm:px-12 lg:px-20 text-[#1a1a1a] overflow-hidden border-t border-black/5"
     >
-      {/* Soft Ambient Gold Glow */}
-      <div className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 h-56 w-[700px] rounded-full bg-[#d5b45f]/[0.07] blur-[140px]" />
+      {/* Soft Ambient Gold Glow (zero blur filter cost) */}
+      <div className="pointer-events-none absolute left-1/2 -top-24 -translate-x-1/2 h-64 w-[700px] rounded-full ambient-gold-glow-soft" />
 
       <div className="relative mx-auto max-w-[1440px] w-full">
         {/* Section Header */}
@@ -174,13 +164,8 @@ export default function ContactSection() {
           <div className="mb-2">
             <FoldText
               text="Contact & Site Location"
-              splitBy="char"
-              hinge="top"
-              trigger="scroll"
               duration={0.65}
               stagger={0.03}
-              perspective={750}
-              creaseShading={0.5}
               fontSize="clamp(2.2rem, 3.8vw, 3.4rem)"
               fontWeight={500}
               color="#151518"
@@ -419,7 +404,7 @@ export default function ContactSection() {
                 <strong className="text-[#151518]">SBD K-73, Main Boulevard Iqbal Gate</strong>, Defence Housing Authority (DHA), Multan, South Punjab, Pakistan.
               </p>
 
-              {/* Embedded Interactive Google Map */}
+              {/* Embedded Interactive Google Map (unfiltered for zero GPU compositing lag) */}
               <div className="relative w-full h-[230px] sm:h-[280px] rounded-2xl overflow-hidden border border-black/10 shadow-sm mb-4">
                 <iframe
                   title="SBD Commercial Avenue DHA Multan Location Map"
@@ -430,7 +415,7 @@ export default function ContactSection() {
                   allowFullScreen=""
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  className="grayscale contrast-125 opacity-90 hover:grayscale-0 hover:opacity-100 transition-all duration-500"
+                  className="block w-full h-full"
                 />
               </div>
             </div>

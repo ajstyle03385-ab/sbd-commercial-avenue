@@ -13,6 +13,7 @@ const FRAME_COUNT = 241;
 const READY_FRAME_THRESHOLD = FRAME_COUNT;
 const CONCURRENT_LOADS = 24;
 const MAX_RETRIES = 3;
+const FRAME_ASPECT_RATIO = 1920 / 1080;
 
 // Persistent in-memory frame cache across page navigations
 const globalFrameCache = new Array(FRAME_COUNT);
@@ -68,94 +69,148 @@ export default function HeroCanvas() {
 
     if (!section || !canvas) return;
 
-    // Use alpha: false to bypass browser alpha blending for 3x faster GPU throughput
+    // Use alpha: false to bypass browser alpha blending for maximum GPU throughput
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) return;
 
     let isCancelled = false;
     let gsapContext;
     let loadedFrames = 0;
+    let lastReportedProgress = 0;
+    let lastDrawnFrame = -1;
+    let isHeroVisible = true;
     let resizeTimer;
     let hasStartedAnimation = false;
     let failsafeTimer;
 
+    // Pre-computed cover draw geometry (updated only on resize, zero per-frame layout reads)
+    const drawRect = { x: 0, y: 0, w: 1920, h: 1080 };
+    const decodedWindow = new Set();
+
     // Keep scroll at top while loader is active so building always starts cleanly from frame 0
     window.scrollTo(0, 0);
+    document.documentElement.style.overflow = "hidden";
     if (window.lenis) {
       window.lenis.scrollTo(0, { immediate: true });
       window.lenis.stop();
     }
 
     const setCanvasSize = () => {
-      // On mobile, scale pixel ratio for buttery 60fps performance without melting mobile VRAM
-      const isMobile = window.innerWidth < 768;
-      const pixelRatio = isMobile
-        ? Math.min(window.devicePixelRatio || 1, 1.25)
-        : Math.min(window.devicePixelRatio || 1, 2);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isMobile = vw < 768;
 
-      canvas.width = window.innerWidth * pixelRatio;
-      canvas.height = window.innerHeight * pixelRatio;
+      // Cap internal backing buffer to native 1920px frame width (1280px on mobile)
+      // to avoid wasting GPU fill-rate upscaling 1080p frames to 4K buffers
+      const maxBackingWidth = isMobile ? 1280 : 1920;
+      const rawDpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.2 : 1.5);
+      const pixelRatio = Math.min(rawDpr, maxBackingWidth / Math.max(vw, 1));
 
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      canvas.width = Math.round(vw * pixelRatio);
+      canvas.height = Math.round(vh * pixelRatio);
+
+      canvas.style.width = `${vw}px`;
+      canvas.style.height = `${vh}px`;
 
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = isMobile ? "medium" : "high";
+      context.imageSmoothingQuality = "medium";
+
+      const canvasRatio = vw / Math.max(vh, 1);
+      if (canvasRatio > FRAME_ASPECT_RATIO) {
+        drawRect.w = vw;
+        drawRect.h = vw / FRAME_ASPECT_RATIO;
+        drawRect.x = 0;
+        drawRect.y = (vh - drawRect.h) * 0.5;
+      } else {
+        drawRect.h = vh;
+        drawRect.w = vh * FRAME_ASPECT_RATIO;
+        drawRect.x = (vw - drawRect.w) * 0.5;
+        drawRect.y = 0;
+      }
     };
 
-    // Resilient frame drawing with nearest-frame fallback so it never goes blank
-    const drawFrame = (frameIndex) => {
+    // Off-thread lookahead decoding keeps upcoming frames warm in GPU texture cache
+    const warmAdjacentFrames = (centerIndex) => {
+      if (!isHeroVisible) return;
+
+      // Prune entries far outside current scroll window
+      if (decodedWindow.size > 24) {
+        for (const cachedIdx of decodedWindow) {
+          if (Math.abs(cachedIdx - centerIndex) > 14) {
+            decodedWindow.delete(cachedIdx);
+          }
+        }
+      }
+
+      const start = Math.max(0, centerIndex - 3);
+      const end = Math.min(FRAME_COUNT - 1, centerIndex + 7);
+      for (let i = start; i <= end; i++) {
+        if (decodedWindow.has(i)) continue;
+        const img = imagesRef.current[i];
+        if (img && img.complete && img.naturalWidth > 0 && typeof img.decode === "function") {
+          decodedWindow.add(i);
+          img.decode().catch(() => {});
+        }
+      }
+    };
+
+    // Resilient frame drawing with nearest-frame fallback and deduplicated redraws
+    const drawFrame = (frameIndex, force = false) => {
+      if (!isHeroVisible && !force) return;
+
+      let resolvedIndex = frameIndex;
       let image = imagesRef.current[frameIndex];
 
       // If requested frame isn't loaded yet, find closest loaded frame
       if (!image || !image.complete || image.naturalWidth === 0) {
         for (let offset = 1; offset < FRAME_COUNT; offset++) {
-          const prev = imagesRef.current[frameIndex - offset];
+          const prevIdx = frameIndex - offset;
+          const prev = prevIdx >= 0 ? imagesRef.current[prevIdx] : null;
           if (prev && prev.complete && prev.naturalWidth > 0) {
             image = prev;
+            resolvedIndex = prevIdx;
             break;
           }
-          const next = imagesRef.current[frameIndex + offset];
+          const nextIdx = frameIndex + offset;
+          const next = nextIdx < FRAME_COUNT ? imagesRef.current[nextIdx] : null;
           if (next && next.complete && next.naturalWidth > 0) {
             image = next;
+            resolvedIndex = nextIdx;
             break;
           }
         }
       }
 
       if (!image || !image.complete || image.naturalWidth === 0) return;
+      if (!force && resolvedIndex === lastDrawnFrame) return;
 
-      const canvasWidth = window.innerWidth;
-      const canvasHeight = window.innerHeight;
-      const imageRatio = image.naturalWidth / image.naturalHeight;
-      const canvasRatio = canvasWidth / canvasHeight;
+      lastDrawnFrame = resolvedIndex;
+      context.drawImage(image, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
+      warmAdjacentFrames(resolvedIndex);
+    };
 
-      let drawWidth, drawHeight, offsetX, offsetY;
-
-      if (canvasRatio > imageRatio) {
-        drawWidth = canvasWidth;
-        drawHeight = canvasWidth / imageRatio;
-        offsetX = 0;
-        offsetY = (canvasHeight - drawHeight) / 2;
-      } else {
-        drawHeight = canvasHeight;
-        drawWidth = canvasHeight * imageRatio;
-        offsetX = (canvasWidth - drawWidth) / 2;
-        offsetY = 0;
+    const reportProgress = (loaded) => {
+      const progress = Math.min(
+        100,
+        Math.floor((loaded / READY_FRAME_THRESHOLD) * 100)
+      );
+      if (progress === 100 || progress - lastReportedProgress >= 2) {
+        lastReportedProgress = progress;
+        setLoadingProgress(progress);
       }
-
-      // Direct draw without redundant clearRect for maximum GPU throughput
-      context.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
     };
 
     const startTime = Date.now();
-    const MIN_LOADER_TIME = 1200; // Minimum branding duration when frames are already cached
+    const MIN_LOADER_TIME = 900;
 
     const startScrollAnimation = () => {
       if (hasStartedAnimation || isCancelled) return;
       hasStartedAnimation = true;
       clearTimeout(failsafeTimer);
+
+      // Pre-decode initial frames off-thread while loader finishes its dissolve
+      warmAdjacentFrames(0);
 
       const elapsed = Date.now() - startTime;
       const delay = Math.max(0, MIN_LOADER_TIME - elapsed);
@@ -165,6 +220,7 @@ export default function HeroCanvas() {
         setLoadingProgress(100);
         setIsLoaded(true);
 
+        document.documentElement.style.overflow = "";
         if (window.lenis) {
           window.lenis.start();
         }
@@ -173,7 +229,7 @@ export default function HeroCanvas() {
           FRAME_COUNT - 1,
           Math.max(0, Math.round(frameRef.current.current))
         );
-        drawFrame(currentTargetFrame);
+        drawFrame(currentTargetFrame, true);
 
         window.dispatchEvent(new Event("sbd_loaded"));
         document.body.classList.add("sbd-ready");
@@ -182,14 +238,13 @@ export default function HeroCanvas() {
           gsap.to(frameRef.current, {
             current: FRAME_COUNT - 1,
             ease: "none",
-            snap: { current: 1 },
             scrollTrigger: {
               trigger: section,
               start: "top top",
               end: "bottom bottom",
-              pin: stickyContainerRef.current,
-              pinSpacing: false,
-              scrub: window.innerWidth < 768 ? 0.08 : 0.35,
+              // Native CSS sticky on stickyContainerRef handles pinning on the compositor thread;
+              // scrub: true locks 1:1 with Lenis on desktop without double-smoothing lag
+              scrub: window.lenis ? true : 0.05,
               invalidateOnRefresh: true,
             },
             onUpdate: () => {
@@ -203,18 +258,6 @@ export default function HeroCanvas() {
         }, section);
 
         ScrollTrigger.refresh();
-        // Second refresh ensures dynamic layout recalculation
-        setTimeout(() => {
-          if (!isCancelled) {
-            ScrollTrigger.refresh();
-            drawFrame(
-              Math.min(
-                FRAME_COUNT - 1,
-                Math.max(0, Math.round(frameRef.current.current))
-              )
-            );
-          }
-        }, 200);
       }, delay);
     };
 
@@ -234,13 +277,9 @@ export default function HeroCanvas() {
         imagesRef.current[index] = cached;
         loadedFrames += 1;
         if (index === 0 && !hasStartedAnimation) {
-          drawFrame(0);
+          drawFrame(0, true);
         }
-        const progress = Math.min(
-          100,
-          Math.floor((loadedFrames / READY_FRAME_THRESHOLD) * 100)
-        );
-        setLoadingProgress(progress);
+        reportProgress(loadedFrames);
         if (loadedFrames >= READY_FRAME_THRESHOLD && !hasStartedAnimation) {
           startScrollAnimation();
         }
@@ -250,6 +289,9 @@ export default function HeroCanvas() {
 
       const image = new window.Image();
       image.decoding = "async";
+      if (index === 0) {
+        image.fetchPriority = "high";
+      }
       let handled = false;
       let retries = 0;
 
@@ -264,22 +306,18 @@ export default function HeroCanvas() {
         }
 
         if (index === 0 && !hasStartedAnimation) {
-          drawFrame(0);
+          drawFrame(0, true);
         } else if (hasStartedAnimation) {
           const activeFrame = Math.min(
             FRAME_COUNT - 1,
             Math.max(0, Math.round(frameRef.current.current))
           );
           if (Math.abs(activeFrame - index) <= 8) {
-            drawFrame(activeFrame);
+            drawFrame(activeFrame, true);
           }
         }
 
-        const progress = Math.min(
-          100,
-          Math.floor((loadedFrames / READY_FRAME_THRESHOLD) * 100)
-        );
-        setLoadingProgress(progress);
+        reportProgress(loadedFrames);
 
         if (loadedFrames >= READY_FRAME_THRESHOLD && !hasStartedAnimation) {
           startScrollAnimation();
@@ -314,7 +352,7 @@ export default function HeroCanvas() {
       }
     };
 
-    // High-throughput concurrent worker pool (no artificial setTimeout gaps)
+    // High-throughput concurrent worker pool
     const pumpNext = () => {
       if (isCancelled || queueCursor >= loadQueue.length) return;
       const nextIndex = loadQueue[queueCursor++];
@@ -326,12 +364,30 @@ export default function HeroCanvas() {
       pumpNext();
     }
 
-    // Generous failsafe timer (25s) only for extreme/offline networks so loader waits for all 241 building frames
+    // Generous failsafe timer (25s) only for extreme/offline networks
     failsafeTimer = setTimeout(() => {
       if (!hasStartedAnimation) {
         startScrollAnimation();
       }
     }, 25000);
+
+    // Pause background canvas decoding/drawing when Hero section scrolls out of view
+    const visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isHeroVisible = entry.isIntersecting;
+        if (isHeroVisible) {
+          const currentFrame = Math.min(
+            FRAME_COUNT - 1,
+            Math.max(0, Math.round(frameRef.current.current))
+          );
+          drawFrame(currentFrame, true);
+        }
+      },
+      { rootMargin: "200px 0px" }
+    );
+    visibilityObserver.observe(section);
 
     // Mobile address-bar resize stabilizer (ignores vertical-only address bar collapse)
     let lastWidth = window.innerWidth;
@@ -341,18 +397,20 @@ export default function HeroCanvas() {
         if (Math.abs(window.innerWidth - lastWidth) > 8) {
           lastWidth = window.innerWidth;
           setCanvasSize();
-          drawFrame(Math.round(frameRef.current.current));
+          drawFrame(Math.round(frameRef.current.current), true);
           ScrollTrigger.refresh();
         }
       }, 150);
     };
 
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
 
     return () => {
       isCancelled = true;
       clearTimeout(resizeTimer);
       clearTimeout(failsafeTimer);
+      visibilityObserver.disconnect();
+      document.documentElement.style.overflow = "";
       if (window.lenis) {
         window.lenis.start();
       }

@@ -3,16 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
-import { motion, AnimatePresence } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Car,
   Store,
-  Layers,
   Home,
-  UtensilsCrossed,
   Download,
   CheckCircle2,
   Maximize2,
@@ -20,16 +16,7 @@ import {
   Scan,
 } from "lucide-react";
 import FoldText from "@/components/common/FoldText";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
+import { headingFont, textFont } from "@/lib/fonts";
 
 const floorData = [
   {
@@ -118,7 +105,6 @@ export default function FloorPlansSection() {
   const tabsRef = useRef(null);
   const cardRef = useRef(null);
   const contentDetailsRef = useRef(null);
-  const glowRef = useRef(null);
 
   // Initial Section Entrance Animations
   useEffect(() => {
@@ -128,8 +114,7 @@ export default function FloorPlansSection() {
     if (!section) return;
 
     const ctx = gsap.context(() => {
-
-      // 2. Header graceful fade & slide
+      // Header graceful fade & slide
       if (headerRef.current) {
         gsap.fromTo(
           headerRef.current,
@@ -142,13 +127,13 @@ export default function FloorPlansSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 80%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
       }
 
-      // 3. Tab buttons staggered entrance
+      // Tab buttons staggered entrance
       const tabButtons = tabsRef.current?.querySelectorAll(".level-tab-btn");
       if (tabButtons && tabButtons.length > 0) {
         gsap.fromTo(
@@ -157,33 +142,32 @@ export default function FloorPlansSection() {
           {
             opacity: 1,
             y: 0,
-            duration: 0.8,
+            duration: 0.75,
             stagger: 0.08,
             ease: "power2.out",
             scrollTrigger: {
               trigger: section,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
       }
 
-      // 4. Main card smooth entrance
+      // Main card smooth entrance
       if (cardRef.current) {
         gsap.fromTo(
           cardRef.current,
-          { opacity: 0, y: 40, scale: 0.99 },
+          { opacity: 0, y: 35 },
           {
             opacity: 1,
             y: 0,
-            scale: 1,
-            duration: 1.1,
+            duration: 1.0,
             ease: "power3.out",
             scrollTrigger: {
               trigger: section,
               start: "top 70%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -193,36 +177,21 @@ export default function FloorPlansSection() {
     return () => ctx.revert();
   }, []);
 
-  // Smooth Tab Switch Animation with GSAP
+  // Lightweight GSAP fade on tab switch
   useEffect(() => {
     if (!contentDetailsRef.current) return;
 
     gsap.fromTo(
       contentDetailsRef.current,
-      { opacity: 0, y: 14 },
+      { opacity: 0, y: 10 },
       {
         opacity: 1,
         y: 0,
-        duration: 0.45,
+        duration: 0.35,
         ease: "power2.out",
+        overwrite: "auto",
       }
     );
-
-    // Stagger spec boxes
-    const specs = contentDetailsRef.current.querySelectorAll(".spec-box");
-    if (specs && specs.length > 0) {
-      gsap.fromTo(
-        specs,
-        { opacity: 0, scale: 0.95 },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.35,
-          stagger: 0.05,
-          ease: "back.out(1.2)",
-        }
-      );
-    }
   }, [activeTab]);
 
   return (
@@ -231,9 +200,9 @@ export default function FloorPlansSection() {
       id="floor-plans"
       className="relative z-20 w-full bg-[#fbfaf7] py-10 sm:py-18 lg:py-22 px-4 sm:px-12 lg:px-20 text-[#1a1a1a] overflow-hidden border-t border-black/5"
     >
-      {/* Ambient Gold Aura */}
-      <div className="pointer-events-none absolute -left-24 top-1/4 h-[500px] w-[500px] rounded-full bg-[#d5b45f]/[0.06] blur-[120px]" />
-      <div className="pointer-events-none absolute -right-24 bottom-10 h-[450px] w-[450px] rounded-full bg-[#d5b45f]/[0.05] blur-[120px]" />
+      {/* Ambient Gold Aura (zero blur filter cost) */}
+      <div className="pointer-events-none absolute -left-24 top-1/4 h-[500px] w-[500px] rounded-full ambient-gold-glow-soft" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-[450px] w-[450px] rounded-full ambient-gold-glow-soft" />
 
       <div className="relative mx-auto max-w-[1440px] w-full">
         {/* Section Header */}
@@ -243,7 +212,7 @@ export default function FloorPlansSection() {
         >
           <div>
             <div className="flex items-center gap-2.5 mb-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542] animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542]" />
               <p
                 className={`${textFont.className} text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.4em] text-[#8c6d1f]`}
               >
@@ -254,13 +223,8 @@ export default function FloorPlansSection() {
             <div className="mb-2">
               <FoldText
                 text="Floor & Level Plans"
-                splitBy="char"
-                hinge="top"
-                trigger="scroll"
                 duration={0.65}
                 stagger={0.03}
-                perspective={750}
-                creaseShading={0.5}
                 fontSize="clamp(2.2rem, 3.8vw, 3.4rem)"
                 fontWeight={500}
                 color="#151518"
@@ -289,7 +253,7 @@ export default function FloorPlansSection() {
           </div>
         </div>
 
-        {/* Level Switcher Tabs with Framer Motion */}
+        {/* Level Switcher Tabs */}
         <div
           ref={tabsRef}
           className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-3 mb-6 sm:mb-8 scrollbar-none"
@@ -299,12 +263,10 @@ export default function FloorPlansSection() {
             const isActive = activeTab === index;
 
             return (
-              <motion.button
+              <button
                 key={plan.id}
                 onClick={() => setActiveTab(index)}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                className={`level-tab-btn relative flex items-center gap-3 px-5 py-3 rounded-2xl border text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+                className={`level-tab-btn relative flex items-center gap-3 px-5 py-3 rounded-2xl border text-xs font-semibold uppercase tracking-wider transition-all duration-200 whitespace-nowrap cursor-pointer ${
                   isActive
                     ? "border-[#b89542] bg-[#b89542] text-white shadow-[0_4px_20px_rgba(184,149,66,0.25)]"
                     : "border-black/10 bg-white text-black/70 hover:text-black hover:border-black/20 hover:bg-black/[0.02]"
@@ -317,109 +279,90 @@ export default function FloorPlansSection() {
                 />
                 <span>{plan.tag} &mdash; {plan.name}</span>
                 {isActive && (
-                  <motion.span
-                    layoutId="activeFloorDot"
-                    className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#ffffff]"
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                  />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#ffffff]" />
                 )}
-              </motion.button>
+              </button>
             );
           })}
         </div>
 
-        {/* Active Plan Detail Showcase Card */}
+        {/* Active Plan Detail Showcase Card (no redundant backdrop-blur on opaque white card) */}
         <div
           ref={cardRef}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch rounded-3xl border border-black/10 bg-white p-6 sm:p-9 backdrop-blur-xl shadow-[0_15px_40px_-15px_rgba(0,0,0,0.06)] hover:shadow-[0_20px_50px_rgba(184,149,66,0.1)] transition-shadow duration-300 relative overflow-hidden"
+          className="isolated-widget grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch rounded-3xl border border-black/10 bg-white p-6 sm:p-9 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.06)] hover:shadow-[0_20px_50px_rgba(184,149,66,0.1)] transition-shadow duration-300 relative overflow-hidden"
         >
           {/* Left Column: Plan Narrative & Specifications (7 cols) */}
           <div
             ref={contentDetailsRef}
-            className="lg:col-span-7 flex flex-col justify-between space-y-6 will-change-transform"
+            className="lg:col-span-7 flex flex-col justify-between space-y-6"
           >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentPlan.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.32, ease: "easeOut" }}
-              >
-                {/* Badge */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#b89542]/30 bg-[#b89542]/10 text-[10px] uppercase tracking-[0.25em] text-[#8c6d1f] font-semibold mb-4 shadow-[0_2px_10px_rgba(184,149,66,0.1)]">
-                  <span>{currentPlan.tag}</span>
-                  <span>•</span>
-                  <span>{currentPlan.category}</span>
-                </div>
+            <div>
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#b89542]/30 bg-[#b89542]/10 text-[10px] uppercase tracking-[0.25em] text-[#8c6d1f] font-semibold mb-4 shadow-[0_2px_10px_rgba(184,149,66,0.1)]">
+                <span>{currentPlan.tag}</span>
+                <span>•</span>
+                <span>{currentPlan.category}</span>
+              </div>
 
-                {/* Title */}
-                <h3 className={`${headingFont.className} text-2xl sm:text-4xl font-medium text-[#151518] mb-4`}>
-                  {currentPlan.name}
-                </h3>
+              {/* Title */}
+              <h3 className={`${headingFont.className} text-2xl sm:text-4xl font-medium text-[#151518] mb-4`}>
+                {currentPlan.name}
+              </h3>
 
-                {/* Description */}
-                <p className={`${textFont.className} text-xs sm:text-sm md:text-[14px] leading-relaxed text-[#44444d] font-normal`}>
-                  {currentPlan.description}
+              {/* Description */}
+              <p className={`${textFont.className} text-xs sm:text-sm md:text-[14px] leading-relaxed text-[#44444d] font-normal`}>
+                {currentPlan.description}
+              </p>
+
+              {/* Quick Specs Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 my-8">
+                {currentPlan.specs.map((spec, i) => (
+                  <div
+                    key={i}
+                    className="spec-box rounded-xl border border-black/8 bg-[#fbfaf8] p-3.5 hover:-translate-y-0.5 hover:border-[#b89542]/50 transition-all duration-200 cursor-default"
+                  >
+                    <p className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-medium`}>
+                      {spec.label}
+                    </p>
+                    <p className={`${textFont.className} text-xs sm:text-sm font-semibold text-[#8c6d1f] mt-1`}>
+                      {spec.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Architectural Highlights List */}
+              <div className="space-y-3 pt-2">
+                <p className={`${textFont.className} text-[11px] uppercase tracking-[0.3em] text-black/50 font-semibold mb-2`}>
+                  Key Architectural Features
                 </p>
-
-                {/* Quick Specs Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 my-8">
-                  {currentPlan.specs.map((spec, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -3, scale: 1.04, borderColor: "rgba(184,149,66,0.5)" }}
-                      whileTap={{ scale: 0.98 }}
-                      transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                      className="spec-box rounded-xl border border-black/8 bg-[#fbfaf8] p-3.5 transition-colors cursor-default"
-                    >
-                      <p className={`${textFont.className} text-[10px] uppercase tracking-wider text-black/50 font-medium`}>
-                        {spec.label}
-                      </p>
-                      <p className={`${textFont.className} text-xs sm:text-sm font-semibold text-[#8c6d1f] mt-1`}>
-                        {spec.value}
-                      </p>
-                    </motion.div>
-                  ))}
-                </div>
-
-                {/* Architectural Highlights List */}
-                <div className="space-y-3 pt-2">
-                  <p className={`${textFont.className} text-[11px] uppercase tracking-[0.3em] text-black/50 font-semibold mb-2`}>
-                    Key Architectural Features
-                  </p>
-                  {currentPlan.features.map((feature, i) => (
-                    <div key={i} className="flex items-start gap-3 text-xs text-[#333339] font-normal">
-                      <CheckCircle2 className="h-4 w-4 text-[#8c6d1f] shrink-0 mt-0.5" />
-                      <span className={`${textFont.className} leading-normal`}>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                {currentPlan.features.map((feature, i) => (
+                  <div key={i} className="flex items-start gap-3 text-xs text-[#333339] font-normal">
+                    <CheckCircle2 className="h-4 w-4 text-[#8c6d1f] shrink-0 mt-0.5" />
+                    <span className={`${textFont.className} leading-normal`}>{feature}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             {/* Bottom Actions */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-6 border-t border-black/8">
-              <motion.a
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
+              <a
                 href="/SBD-FLOOR-PLAN_compressed.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#b89542] to-[#9e7c2e] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:brightness-110 shadow-[0_4px_15px_rgba(184,149,66,0.25)] transition duration-300`}
+                className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#b89542] to-[#9e7c2e] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:brightness-110 hover:scale-[1.02] shadow-[0_4px_15px_rgba(184,149,66,0.25)] transition duration-200`}
               >
                 <span>View Full PDF Blueprints</span>
                 <ArrowUpRight className="h-4 w-4" />
-              </motion.a>
+              </a>
 
-              <motion.a
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+              <a
                 href="#payment-plan"
                 className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-5 py-3 text-xs font-medium uppercase tracking-wider text-[#151518] hover:bg-black/5 transition`}
               >
                 <span>Check Payment Schedule</span>
-              </motion.a>
+              </a>
 
               {currentPlan.id === "apartments" && (
                 <Link
@@ -449,43 +392,32 @@ export default function FloorPlansSection() {
 
               {/* Full-Height Architectural Visual Display */}
               <div className="relative my-3.5 w-full flex-1 min-h-[320px] sm:min-h-[380px] rounded-2xl overflow-hidden bg-black/5 border border-black/8 shadow-inner group">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentPlan.id}
-                    initial={{ opacity: 0, scale: 0.98 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.28 }}
-                    className="relative w-full h-full"
-                  >
-                    <Image
-                      src={currentPlan.image}
-                      alt={currentPlan.name}
-                      fill
-                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      sizes="(max-width: 1024px) 100vw, 40vw"
-                      priority
-                    />
+                <Image
+                  key={currentPlan.id}
+                  src={currentPlan.image}
+                  alt={currentPlan.name}
+                  fill
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                />
 
-                    {/* Gradient Overlay for Text Readability */}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+                {/* Gradient Overlay for Text Readability */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
-                    {/* Top Floating Badge */}
-                    <div className="absolute top-3 left-3 z-10">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/25 px-3 py-1 text-[10px] uppercase tracking-wider text-white font-medium shadow-md">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#d5b45f] animate-pulse" />
-                        <span>{currentPlan.category}</span>
-                      </span>
-                    </div>
+                {/* Top Floating Badge */}
+                <div className="absolute top-3 left-3 z-10">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/25 px-3 py-1 text-[10px] uppercase tracking-wider text-white font-medium shadow-md">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#d5b45f]" />
+                    <span>{currentPlan.category}</span>
+                  </span>
+                </div>
 
-                    {/* Bottom Floating Title */}
-                    <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between">
-                      <p className={`${headingFont.className} text-white text-lg sm:text-xl font-medium tracking-wide drop-shadow-md`}>
-                        {currentPlan.name}
-                      </p>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
+                {/* Bottom Floating Title */}
+                <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between">
+                  <p className={`${headingFont.className} text-white text-lg sm:text-xl font-medium tracking-wide drop-shadow-md`}>
+                    {currentPlan.name}
+                  </p>
+                </div>
               </div>
 
               {/* Bottom Footer Details */}

@@ -1,21 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
+import { headingFont, textFont as smallFont } from "@/lib/fonts";
 
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const smallFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
-
-export default function HeroText({ sectionRef }) {
+function HeroText({ sectionRef }) {
   const wrapperRef = useRef(null);
   const introRef = useRef(null);
   const titleRef = useRef(null);
@@ -35,7 +25,7 @@ export default function HeroText({ sectionRef }) {
           trigger: section,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.5,
+          scrub: window.lenis ? true : 0.05,
           invalidateOnRefresh: true,
         },
       });
@@ -125,3 +115,5 @@ export default function HeroText({ sectionRef }) {
     </div>
   );
 }
+
+export default memo(HeroText);

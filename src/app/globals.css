@@ -64,6 +64,41 @@ html.lenis, html.lenis body {
   perspective: 1000px;
 }
 
+/* Zero-filter-cost radial gradients replacing expensive CSS blur(120px-150px) layers */
+.ambient-gold-glow {
+  background: radial-gradient(
+    circle,
+    rgba(213, 180, 95, 0.14) 0%,
+    rgba(213, 180, 95, 0.04) 45%,
+    transparent 70%
+  );
+}
+
+.ambient-gold-glow-soft {
+  background: radial-gradient(
+    circle,
+    rgba(213, 180, 95, 0.09) 0%,
+    rgba(213, 180, 95, 0.025) 45%,
+    transparent 70%
+  );
+}
+
+/* Defer off-screen rendering for heavy below-the-fold sections & cards */
+.cv-auto-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 720px;
+}
+
+.cv-auto-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 380px;
+}
+
+/* Scope self-contained interactive widgets to prevent page-wide reflows */
+.isolated-widget {
+  contain: layout style paint;
+}
+
 /* Ensure 100% native mobile momentum scroll on touch devices */
 html, body {
   -webkit-overflow-scrolling: touch;

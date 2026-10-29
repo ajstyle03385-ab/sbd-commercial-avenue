@@ -2,13 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Montserrat } from "next/font/google";
 import gsap from "gsap";
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-});
+import { textFont } from "@/lib/fonts";
 
 export default function Loader({ progress = 0, isComplete = false, onFinish }) {
   const overlayRef = useRef(null);
@@ -20,23 +15,30 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
     onFinishRef.current = onFinish;
   }, [onFinish]);
 
-  // Smooth numeric counter synced with actual frame loading
+  // Smooth numeric counter synced with actual frame loading (stops rAF when caught up)
   useEffect(() => {
-    let raf;
+    let raf = null;
     const target = isComplete ? 100 : progress;
+
     const tick = () => {
       setDisplayProgress((prev) => {
         if (prev < target) {
-          const rate = isComplete ? 0.35 : 0.25;
+          const rate = isComplete ? 0.35 : 0.28;
           const step = Math.max(1, Math.ceil((target - prev) * rate));
-          return Math.min(prev + step, target);
+          const next = Math.min(prev + step, target);
+          if (next < target) {
+            raf = requestAnimationFrame(tick);
+          }
+          return next;
         }
         return prev;
       });
-      raf = requestAnimationFrame(tick);
     };
+
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      if (raf !== null) cancelAnimationFrame(raf);
+    };
   }, [progress, isComplete]);
 
   // Gentle breathing float on the logo
@@ -78,7 +80,7 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
       tl.to(container, {
         opacity: 0,
         y: -12,
-        duration: 0.5,
+        duration: 0.45,
         ease: "power2.inOut",
       })
       // Seamless white/ivory overlay melts away smoothly
@@ -86,7 +88,7 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
         overlay,
         {
           opacity: 0,
-          duration: 0.6,
+          duration: 0.55,
           ease: "power2.inOut",
         },
         "-=0.2"
@@ -99,17 +101,17 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
   return (
     <div
       ref={overlayRef}
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#fbfaf7] select-none px-6 overflow-hidden transition-opacity ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#fbfaf7] select-none px-6 overflow-hidden ${
         isComplete ? "pointer-events-none" : "pointer-events-auto"
       }`}
     >
-      {/* Calm, soft golden ambient light */}
-      <div className="pointer-events-none absolute h-[450px] w-[450px] rounded-full bg-[#d5b45f]/[0.15] blur-[140px]" />
+      {/* Calm, soft golden ambient light (zero blur filter overhead) */}
+      <div className="pointer-events-none absolute h-[520px] w-[520px] rounded-full ambient-gold-glow" />
 
       {/* Centerpiece: Simple & Elegant Logo Showcase */}
       <div
         ref={logoContainerRef}
-        className="relative z-10 flex flex-col items-center will-change-transform"
+        className="relative z-10 flex flex-col items-center"
       >
         {/* 500px SBD Logo (Dark Edition for Light Background) */}
         <Image
@@ -117,7 +119,7 @@ export default function Loader({ progress = 0, isComplete = false, onFinish }) {
           alt="SBD Commercial Avenue Logo"
           width={500}
           height={220}
-          className="w-[320px] sm:w-[440px] lg:w-[480px] max-w-[85vw] h-auto object-contain drop-shadow-[0_15px_35px_rgba(213,180,95,0.15)]"
+          className="w-[320px] sm:w-[440px] lg:w-[480px] max-w-[85vw] h-auto object-contain"
           priority
         />
 

@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-export default function FoldText({
+function FoldText({
   text = "",
-  splitBy = "word",
   duration = 0.7,
   stagger = 0.04,
   ease = "power3.out",
@@ -43,7 +42,7 @@ export default function FoldText({
           scrollTrigger: {
             trigger: container,
             start: "top 88%",
-            toggleActions: "play none none none",
+            once: true,
           },
         }
       );
@@ -78,7 +77,7 @@ export default function FoldText({
             marginRight: wordIndex < wordList.length - 1 ? "0.26em" : "0",
           }}
         >
-          <span className="reveal-word-inner inline-block will-change-transform transform-gpu">
+          <span className="reveal-word-inner inline-block">
             {word}
           </span>
         </span>
@@ -86,3 +85,5 @@ export default function FoldText({
     </Tag>
   );
 }
+
+export default memo(FoldText);

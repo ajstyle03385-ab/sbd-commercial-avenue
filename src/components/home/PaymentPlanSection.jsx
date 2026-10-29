@@ -1,37 +1,18 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
+import { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import FoldText from "@/components/common/FoldText";
+import { headingFont, textFont } from "@/lib/fonts";
 import {
   Download,
-  Calendar,
-  Check,
-  ShieldAlert,
   Phone,
   MessageCircle,
-  Clock,
   Sparkles,
   Building2,
-  BadgePercent,
-  MapPin,
   Calculator,
-  CornerDownRight,
-  ShieldCheck,
-  CheckCircle2,
 } from "lucide-react";
-
-const headingFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const textFont = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
 
 // Official Categories & Rates from Official Payment Plan PDF
 const categoryRates = {
@@ -66,6 +47,21 @@ const categoryRates = {
     ],
   },
 };
+
+const pkrFormatter = new Intl.NumberFormat("en-PK", {
+  maximumFractionDigits: 0,
+});
+
+function formatPKR(amount) {
+  return pkrFormatter.format(Math.round(amount)) + " PKR";
+}
+
+async function yieldToMain() {
+  if (typeof window !== "undefined" && "scheduler" in window && "yield" in window.scheduler) {
+    return window.scheduler.yield();
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 export default function PaymentPlanSection() {
   const [selectedCategory, setSelectedCategory] = useState("commercial");
@@ -117,17 +113,10 @@ export default function PaymentPlanSection() {
     possession: 0,
   });
 
-  const formatPKR = (amount) => {
-    return (
-      new Intl.NumberFormat("en-PK", {
-        maximumFractionDigits: 0,
-      }).format(Math.round(amount)) + " PKR"
-    );
-  };
-
-  // Log PDF download event to MongoDB
+  // Log PDF download event to MongoDB after yielding to main thread for fast INP
   const handlePdfDownload = async () => {
     try {
+      await yieldToMain();
       await fetch("/api/downloads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -161,7 +150,7 @@ export default function PaymentPlanSection() {
             scrollTrigger: {
               trigger: section,
               start: "top 80%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -176,12 +165,12 @@ export default function PaymentPlanSection() {
             opacity: 1,
             y: 0,
             duration: 0.8,
-            stagger: 0.15,
+            stagger: 0.14,
             ease: "power2.out",
             scrollTrigger: {
               trigger: cardsRef.current,
               start: "top 75%",
-              toggleActions: "play none none none",
+              once: true,
             },
           }
         );
@@ -206,7 +195,7 @@ export default function PaymentPlanSection() {
       total: totalPrice,
       down: downPayment,
       possession: possessionPayment,
-      duration: 0.55,
+      duration: 0.45,
       ease: "power2.out",
       onUpdate: () => {
         if (totalPriceRef.current) {
@@ -237,9 +226,9 @@ export default function PaymentPlanSection() {
       id="payment-plan"
       className="relative z-20 w-full bg-white py-10 sm:py-18 lg:py-22 px-4 sm:px-12 lg:px-20 text-[#151518] overflow-hidden border-t border-black/5"
     >
-      {/* Ambient Glows */}
-      <div className="pointer-events-none absolute -right-24 top-1/3 h-[500px] w-[500px] rounded-full bg-[#d5b45f]/[0.06] blur-[120px]" />
-      <div className="pointer-events-none absolute -left-20 bottom-10 h-[450px] w-[450px] rounded-full bg-[#d5b45f]/[0.05] blur-[120px]" />
+      {/* Ambient Glows (zero blur filter cost) */}
+      <div className="pointer-events-none absolute -right-24 top-1/3 h-[500px] w-[500px] rounded-full ambient-gold-glow-soft" />
+      <div className="pointer-events-none absolute -left-20 bottom-10 h-[450px] w-[450px] rounded-full ambient-gold-glow-soft" />
 
       <div className="relative mx-auto max-w-[1440px] w-full">
         {/* Section Header */}
@@ -249,7 +238,7 @@ export default function PaymentPlanSection() {
         >
           <div>
             <div className="flex items-center gap-2.5 mb-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542] animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#b89542]" />
               <p
                 className={`${textFont.className} text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.4em] text-[#b89542]`}
               >
@@ -257,17 +246,12 @@ export default function PaymentPlanSection() {
               </p>
             </div>
 
-            {/* FoldText 3D Title */}
+            {/* FoldText Title */}
             <div className="mb-2">
               <FoldText
                 text="Official Payment Plan"
-                splitBy="char"
-                hinge="top"
-                trigger="scroll"
                 duration={0.65}
                 stagger={0.03}
-                perspective={750}
-                creaseShading={0.4}
                 fontSize="clamp(2.2rem, 3.8vw, 3.4rem)"
                 fontWeight={500}
                 color="#151518"
@@ -435,10 +419,10 @@ export default function PaymentPlanSection() {
           </div>
         </div>
 
-        {/* Interactive Official Pricing & Investment Calculator */}
+        {/* Interactive Official Pricing & Investment Calculator (scoped with CSS containment) */}
         <div
           ref={calculatorRef}
-          className="rounded-3xl border border-black/10 bg-[#faf9f6] p-4 sm:p-9 mb-10 shadow-xl relative overflow-hidden"
+          className="isolated-widget rounded-3xl border border-black/10 bg-[#faf9f6] p-4 sm:p-9 mb-10 shadow-xl relative overflow-hidden"
         >
           {/* Top Title */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 pb-6 border-b border-black/10 mb-6">
