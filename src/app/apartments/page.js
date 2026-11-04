@@ -959,6 +959,10 @@ export default function ApartmentDetailsPage() {
           </p>
 
           <div className={`${textFont.className} flex items-center gap-4 text-[11px] uppercase tracking-wider`}>
+            <Link href="/privacy-policy" className="hover:text-[#8c6d1f] transition">
+              Privacy Policy
+            </Link>
+            <span>•</span>
             <Link href="/" className="hover:text-[#8c6d1f] transition">
               Back to Home
             </Link>

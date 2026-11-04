@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -118,6 +119,7 @@ export default function Footer() {
               <li><a href="#amenities" onClick={(e) => scrollToSection(e, "amenities")} className="hover:text-[#151518] transition hover:translate-x-1 inline-block duration-200 cursor-pointer">Amenities</a></li>
               <li><a href="#floor-plans" onClick={(e) => scrollToSection(e, "floor-plans")} className="hover:text-[#151518] transition hover:translate-x-1 inline-block duration-200 cursor-pointer">Floor Plans</a></li>
               <li><a href="#contact" onClick={(e) => scrollToSection(e, "contact")} className="hover:text-[#151518] transition hover:translate-x-1 inline-block duration-200 cursor-pointer">Contact Us</a></li>
+              <li><Link href="/privacy-policy" className="hover:text-[#151518] transition hover:translate-x-1 inline-block duration-200 cursor-pointer">Privacy Policy</Link></li>
             </ul>
           </div>
 
@@ -229,9 +231,13 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="border-t border-black/8 bg-[#fbfaf8] py-6 px-5 sm:px-8 lg:px-14">
         <div className="mx-auto flex max-w-[1380px] flex-col sm:flex-row items-center justify-between gap-4">
-          <p className={`${textFont.className} text-[11px] text-black/50 text-center sm:text-left font-normal`}>
-            © {new Date().getFullYear()} Nawaz Group of Companies. All Rights Reserved. SBD Commercial Avenue.
-          </p>
+          <div className={`${textFont.className} flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-[11px] text-black/50 font-normal`}>
+            <p>© {new Date().getFullYear()} Nawaz Group of Companies. All Rights Reserved. SBD Commercial Avenue.</p>
+            <span className="hidden sm:inline">•</span>
+            <Link href="/privacy-policy" className="text-[#8c6d1f] hover:underline font-medium">
+              Privacy Policy
+            </Link>
+          </div>
 
           <button
             onClick={(e) => scrollToSection(e, "top")}
