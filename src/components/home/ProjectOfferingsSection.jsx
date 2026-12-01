@@ -194,7 +194,7 @@ export default function ProjectOfferingsSection() {
                 {/* Minimal Top Badge */}
                 <div className="absolute top-4 left-4">
                   <span className="rounded-full bg-black/60 backdrop-blur-md border border-white/20 px-3.5 py-1 text-[10px] uppercase tracking-wider text-white font-medium">
-                    Floors 1 &ndash; 5
+                    Floors 1 &ndash; 7
                   </span>
                 </div>
               </div>

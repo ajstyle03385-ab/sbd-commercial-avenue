@@ -277,7 +277,7 @@ export default function ApartmentDetailsPage() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#b89542]/30 bg-[#b89542]/10 shadow-[0_2px_10px_rgba(184,149,66,0.1)]">
                 <Sparkles className="h-3.5 w-3.5 text-[#8c6d1f]" />
                 <span className={`${textFont.className} text-[10px] uppercase tracking-[0.35em] text-[#8c6d1f] font-semibold`}>
-                  Floors 1 &ndash; 5 &bull; Executive Living
+                  Floors 1 &ndash; 7 &bull; Executive Living
                 </span>
               </div>
 
