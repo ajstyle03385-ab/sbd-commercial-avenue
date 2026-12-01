@@ -71,7 +71,7 @@ const floorData = [
   },
   {
     id: "apartments",
-    tag: "Floors 1 - 7",
+    tag: "Floors 1 - 5",
     name: "Luxury Apartments Plan",
     icon: Home,
     category: "Exclusive Residential Suites",

@@ -20,7 +20,7 @@ const UnitSchema = new mongoose.Schema(
     },
     level: {
       type: String,
-      enum: ["Basement B1", "Ground G", "Mezzanine M", "Floor 1", "Floor 2", "Floor 3", "Floor 4", "Floor 5", "Floor 6", "Floor 7", "Rooftop Top"],
+      enum: ["Basement B1", "Ground G", "Mezzanine M", "Floor 1", "Floor 2", "Floor 3", "Floor 4", "Rooftop Top"],
       required: true,
     },
     sizeSqft: {
